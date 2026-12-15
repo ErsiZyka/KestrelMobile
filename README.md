@@ -8,8 +8,24 @@ It is based on upstream commit `6ae08514` and is not affiliated with or endorsed
 ![Release artifacts](https://img.shields.io/badge/Release%20artifacts-207.6%20MB-FF5A5F?style=for-the-badge&labelColor=0B0C0E)
 ![Home PSS](https://img.shields.io/badge/Home%20PSS-78.2%20MB-FF5A5F?style=for-the-badge&labelColor=0B0C0E)
 ![Catalog re-fetches](https://img.shields.io/badge/Catalog%20re--fetches-0-FF5A5F?style=for-the-badge&labelColor=0B0C0E)
-![Unit tests](https://img.shields.io/badge/Unit%20tests-2%2C938-FF5A5F?style=for-the-badge&labelColor=0B0C0E)
+![Unit tests](https://img.shields.io/badge/Unit%20tests-2%2C942-FF5A5F?style=for-the-badge&labelColor=0B0C0E)
+![Test failures](https://img.shields.io/badge/Test%20failures-7%20%E2%86%92%206-FF5A5F?style=for-the-badge&labelColor=0B0C0E)
+![Perf tasks](https://img.shields.io/badge/Astra%20perf%20tasks-9%20done-FF5A5F?style=for-the-badge&labelColor=0B0C0E)
 ![License](https://img.shields.io/badge/License-GPLv3-FF5A5F?style=for-the-badge&labelColor=0B0C0E)
+
+## Download (Android)
+
+Latest preview: **[v1.1.0-beta.8-kestrel.5](https://github.com/ErsiZyka/KestrelMobile/releases/tag/v1.1.0-beta.8-kestrel.5)**
+(versionCode 170)
+
+- **Most phones (arm64-v8a):** [Kestrel-1.1.0-beta.8-kestrel.5-arm64-v8a.apk](https://github.com/ErsiZyka/KestrelMobile/releases/download/v1.1.0-beta.8-kestrel.5/Kestrel-1.1.0-beta.8-kestrel.5-arm64-v8a.apk)
+- 32-bit ARM: [armeabi-v7a APK](https://github.com/ErsiZyka/KestrelMobile/releases/download/v1.1.0-beta.8-kestrel.5/Kestrel-1.1.0-beta.8-kestrel.5-armeabi-v7a.apk)
+- Emulator x86_64: [x86_64 APK](https://github.com/ErsiZyka/KestrelMobile/releases/download/v1.1.0-beta.8-kestrel.5/Kestrel-1.1.0-beta.8-kestrel.5-x86_64.apk)
+- Checksums: [SHA256SUMS.txt](https://github.com/ErsiZyka/KestrelMobile/releases/download/v1.1.0-beta.8-kestrel.5/SHA256SUMS.txt)
+
+Open the APK link on the phone, allow "Install unknown apps" for the browser/Files app, then install.
+Package id `app.kestrel.mobile` installs alongside official Nuvio and updates over previous Kestrel previews
+(same local signing key). All releases: [Releases](https://github.com/ErsiZyka/KestrelMobile/releases).
 
 ## Performance at a glance
 
@@ -26,7 +42,7 @@ profile/data, PSS after explicit GC. Full method, raw runs and limits in
 | Home PSS after GC | 81.3 MB | **78.2 MB** | **−3.1 MB (−3.8%)** |
 | Cold start median (emulator, noisy) | ~630 ms | **~563 ms** | ~−10% |
 | Duplicate catalog requests in scripted flow | 1 | **0** | **−100%** |
-| Unit tests (`testAndroidHostTest`) | 2,938 / 7 pre-existing failures | 2,939 / same 7 | **0 new regressions** (1 test added) |
+| Unit tests (`testAndroidHostTest`) | 2,938 / 7 pre-existing failures | **2,942 / 6** | **−1 pre-existing failure fixed, 0 new regressions** (+4 tests) |
 
 ### Hot-path optimizations (code-level before → after)
 
@@ -129,18 +145,26 @@ Screenshots: [`home`](Docs/audit/screenshots/kestrel_cinematic_home_release.png)
 
 ### Battery, memory & freeze hardening (kestrel.5)
 
-- Player audio focus: transient-focus auto-resume is invalidated on lifecycle stop, user/now-playing pause and
-  source changes for ExoPlayer and libmpv — no unexpected background playback/decoder wakeups.
-- Memory: notification artwork bounded to 8 MB / 6 s and sampled to ≤1024 px; TMDB and Details metadata caches
-  are LRU-bounded (128 heavy enrichment / 32–48 per category / 24 Details entries); subtitle cache files are
-  content-addressed per source URL, recency-protected and no longer hand private `file:` URIs to external players.
-- Freezes/startup: `VodCache` no longer opens its database/cache directory during Compose composition; download
-  progress persistence is throttled (2 s) with no-op writes skipped; network probes are serialized with a 20 s
-  freshness window and delayed refresh is cancelled in background; membership verification runs only in foreground;
-  subtitle-font picker does disk work on IO and replaces its index without delete-before-rename (fixes a host test).
-- Review assigned by GPT-6.3 Astra medium: [`Docs/audit/astra-perf-review.md`](Docs/audit/astra-perf-review.md)
-  (P1/P2 task list + implementation status). Full suite: 2,942 tests, failures reduced from 7 to 6 pre-existing
-  download/subtitle host fixtures, 0 new regressions.
+Reviewed and task-assigned by **GPT-6.3 Astra medium** ([full review + acceptance criteria](Docs/audit/astra-perf-review.md):
+9 P1 + 9 P2). **9 tasks completed** (6 P1 + 3 P2): PERF-02, 04, 06, 07, 08, 09, 11, 12, 16. The remaining 9
+(PERF-01, 03, 05, 10, 13, 14, 15, 17, 18) are deferred with documented acceptance criteria.
+
+| Area | Before | After | Result |
+|---|---|---|---|
+| Audio focus / background playback | Transient focus-gain could restart ExoPlayer/libmpv after a lifecycle background pause or explicit pause | Pending auto-resume invalidated on lifecycle stop, user/now-playing pause, source/pause changes and dispose (both engines) | No unintended audio, decoder or network wakeups |
+| Notification artwork | Whole response in memory + full-resolution decode (a 4K image ≈ 32 MB of pixels) | **8 MB** encoded cap, **6 s** timeout, sampled decode **≤1024 px**, text-only fallback | Bounded notification-worker memory |
+| TMDB & Details metadata | Unbounded process-lifetime maps accumulating every page | Thread-safe **LRU**: enrichment 128, episodes/entities/people/rails 32–48, Details **24** entries | Retained heap plateaus during long browsing |
+| Network probes | Race on admission, delayed refresh survives background, no freshness window | Atomic serialized admission, **20 s** freshness window, foreground delay cancelled in background | Fewer duplicate probes / radio wakeups |
+| Membership verification | 15-minute loop while process alive, any visibility | Runs **only while foreground** | No background verification requests |
+| VOD cache init | SQLite cache + directory scan inside Compose composition | Lazy creation on the player loader thread (`obtainCachedFactory`) | Removes main-thread disk stall at player open |
+| Download progress | Full collection JSON + SharedPreferences rewritten every ~1 s tick | Persist throttled to **2 s** + no-op mutations skipped; per-transfer store remains authoritative | Less main-thread allocation/write churn |
+| Subtitle cache | Same language/name tracks collided; private `file:` fallback handed to external players | Source-hash filenames, unique temp + locked replace, recency refresh, protected pruning, **no private `file:` URIs** | Correct concurrent subtitles + safe external handoff |
+| Subtitle font picker | Disk read/remove on main; rename failure crashed | IO load/remove, backup/restore index replacement, recoverable error message | No UI stall; **fixed `SubtitleFontImportTest`** |
+
+**Verification:** full host suite **2,942 tests** (2,939 after the changes + 3 new `BoundedLruCacheTest`),
+**6 pre-existing failures** (down from 7; the 6 remaining are download-persistence/subtitle host fixtures on
+Windows/Robolectric), **0 new regressions**. Release playback re-verified with the fixture (ExoPlayer READY,
+2 audio + 2 subtitles, first track playing). New code adds no dependencies.
 
 ### Home customization, Settings & Sources (kestrel.4)
 
@@ -176,8 +200,10 @@ Optional local configuration (`local.properties`, gitignored): see [`Docs/BRANDI
   Macrobenchmarks are still recommended. CPU/janky-frame results were within emulator noise.
 - Regenerating the full baseline profile and narrowing the broad R8 keep rules were intentionally left for a
   follow-up requiring a wider device playback/DRM test matrix; findings are tracked in [`AUDIT.md`](AUDIT.md).
-- Some startup work (eager repository initializers, async `VodCache` init and remaining `runBlocking` calls)
-  is documented in `AUDIT.md` and not yet changed.
+- Deferred freeze/startup tasks (async local-media sniffing, nonblocking download service callbacks, unified
+  async profile preload, remaining UI `runBlocking` calls, deferred notification channels and others) are listed
+  with acceptance criteria in [`Docs/audit/astra-perf-review.md`](Docs/audit/astra-perf-review.md) and
+  [`AUDIT.md`](AUDIT.md).
 
 ## License
 
