@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.material3.darkColorScheme
@@ -19,6 +20,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.jetbrains_sans_bold
 import nuvio.composeapp.generated.resources.jetbrains_sans_regular
@@ -27,6 +29,8 @@ import org.jetbrains.compose.resources.Font
 
 val LocalAppTheme = staticCompositionLocalOf { AppTheme.WHITE }
 val LocalThemePalette = staticCompositionLocalOf { ThemeColors.White }
+internal val LocalPosterCardStyleUiState = staticCompositionLocalOf<PosterCardStyleUiState?> { null }
+internal val LocalCardDepthStyleUiState = staticCompositionLocalOf<CardDepthStyleUiState?> { null }
 
 val MaterialTheme.themePalette: ThemeColorPalette
     @Composable
@@ -203,8 +207,14 @@ fun NuvioTheme(
     val palette = remember(appTheme, customThemeColors) {
         ThemeColors.getColorPalette(appTheme, customThemeColors)
     }
-    val colorScheme = buildColorScheme(palette, amoled = amoled)
-    val tokens = defaultNuvioThemeTokens(palette, amoled = amoled, colorScheme = colorScheme)
+    val colorScheme = remember(palette, amoled) { buildColorScheme(palette, amoled = amoled) }
+    val tokens = remember(palette, amoled, colorScheme) {
+        defaultNuvioThemeTokens(palette, amoled = amoled, colorScheme = colorScheme)
+    }
+    PosterCardStyleRepository.ensureLoaded()
+    CardDepthStyleRepository.ensureLoaded()
+    val posterCardStyle by PosterCardStyleRepository.uiState.collectAsStateWithLifecycle()
+    val cardDepthStyle by CardDepthStyleRepository.uiState.collectAsStateWithLifecycle()
 
     val density = LocalDensity.current
     CompositionLocalProvider(
@@ -217,6 +227,8 @@ fun NuvioTheme(
         LocalRippleConfiguration provides NuvioRippleConfiguration,
         LocalAppTheme provides appTheme,
         LocalThemePalette provides palette,
+        LocalPosterCardStyleUiState provides posterCardStyle,
+        LocalCardDepthStyleUiState provides cardDepthStyle,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

@@ -66,7 +66,9 @@ private inline fun runJourney(name: String, block: () -> Unit) {
         block()
         Log.i(LOG_TAG, "Journey $name finished")
     } catch (t: Throwable) {
+        // Surface broken journeys instead of silently generating an incomplete profile.
         Log.w(LOG_TAG, "Journey $name failed: ${t.message}")
+        throw t
     }
 }
 

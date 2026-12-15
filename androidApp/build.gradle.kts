@@ -166,7 +166,7 @@ android {
         abi {
             isEnable = buildsReleaseApks
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            include("armeabi-v7a", "arm64-v8a", "x86_64")
             isUniversalApk = false
         }
     }
@@ -185,8 +185,9 @@ android {
                 "../composeApp/proguard-rules.pro",
             )
             signingConfig = signingConfigs.getByName("release")
+            // Native debug symbols are not shipped in user APKs.
             ndk {
-                debugSymbolLevel = "FULL"
+                debugSymbolLevel = "NONE"
             }
         }
         create("benchmark") {

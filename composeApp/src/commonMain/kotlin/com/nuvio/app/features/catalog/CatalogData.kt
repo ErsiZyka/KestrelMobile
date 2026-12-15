@@ -13,6 +13,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 const val CATALOG_PAGE_SIZE = 100
 private const val DUPLICATE_CATALOG_PAGE_ADVANCE_LIMIT = 3
@@ -32,10 +35,44 @@ private val inflightMutex = Mutex()
 private val inflightRequestScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 private val inflightRequests = mutableMapOf<CatalogFetchKey, CompletableDeferred<String>>()
 
+// Small in-memory TTL cache so reopening a catalog or refreshing Home does not re-download
+// every addon payload. Only responses under 2 MB are kept; forceRefresh always bypasses it.
+private const val CATALOG_CACHE_TTL_SECONDS = 120
+private const val CATALOG_CACHE_MAX_ENTRIES = 48
+private const val CATALOG_CACHE_MAX_ENTRY_CHARS = 2 * 1024 * 1024
+private data class CachedCatalogPayload(val payload: String, val fetchedAt: TimeMark)
+private val responseCacheLock = Mutex()
+private val responseCache = LinkedHashMap<String, CachedCatalogPayload>(16, 0.75f, true)
+
+private suspend fun cachedHttpGetText(url: String): String? =
+    responseCacheLock.withLock {
+        val entry = responseCache[url] ?: return@withLock null
+        if (entry.fetchedAt.elapsedNow() < CATALOG_CACHE_TTL_SECONDS.seconds) {
+            entry.payload
+        } else {
+            responseCache.remove(url)
+            null
+        }
+    }
+
+private suspend fun putCachedHttpGetText(url: String, payload: String) {
+    if (payload.length > CATALOG_CACHE_MAX_ENTRY_CHARS) return
+    responseCacheLock.withLock {
+        responseCache[url] = CachedCatalogPayload(payload, TimeSource.Monotonic.markNow())
+        while (responseCache.size > CATALOG_CACHE_MAX_ENTRIES) {
+            val eldest = responseCache.entries.firstOrNull() ?: break
+            responseCache.remove(eldest.key)
+        }
+    }
+}
+
 private suspend fun deduplicatedHttpGetText(
     url: String,
     forceRefresh: Boolean,
 ): String {
+    if (!forceRefresh) {
+        cachedHttpGetText(url)?.let { return it }
+    }
     val requestKey = CatalogFetchKey(
         url = url,
         forceRefresh = forceRefresh,
@@ -64,7 +101,9 @@ private suspend fun deduplicatedHttpGetText(
         }
     }
 
-    return deferred.await()
+    val payload = deferred.await()
+    putCachedHttpGetText(url, payload)
+    return payload
 }
 
 suspend fun fetchCatalogPage(

@@ -35,7 +35,8 @@ import kotlinx.coroutines.withContext
 import okhttp3.ConnectionPool
 
 internal class AndroidDownloadScheduler(val context: Context) {
-    val store = AndroidDownloadStore(File(context.filesDir, "download-transfers"))
+    // Created on first use so cold start does not scan and decode every download record.
+    val store by lazy { AndroidDownloadStore(File(context.filesDir, "download-transfers")) }
     val directory = File(context.filesDir, "downloads")
     private val locks = ConcurrentHashMap<String, Mutex>()
     private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

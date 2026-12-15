@@ -35,7 +35,6 @@ actual object ThemeSettingsStorage {
 
     fun initialize(context: Context) {
         preferences = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
-        applySelectedAppLanguage(loadSelectedAppLanguage() ?: AppLanguage.DEVICE.code)
     }
 
     actual fun loadSelectedTheme(profileId: Int): String? =
@@ -113,12 +112,13 @@ actual object ThemeSettingsStorage {
     }
 
     actual fun applySelectedAppLanguage(languageCode: String) {
-        if (languageCode.equals("device", ignoreCase = true)) {
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+        val desired = if (languageCode.equals("device", ignoreCase = true)) {
+            LocaleListCompat.getEmptyLocaleList()
         } else {
-            AppCompatDelegate.setApplicationLocales(
-                LocaleListCompat.forLanguageTags(languageCode),
-            )
+            LocaleListCompat.forLanguageTags(languageCode)
+        }
+        if (AppCompatDelegate.getApplicationLocales().toLanguageTags() != desired.toLanguageTags()) {
+            AppCompatDelegate.setApplicationLocales(desired)
         }
     }
 

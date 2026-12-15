@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -54,6 +56,7 @@ private data class AddonPushItem(
 )
 
 private const val ADDON_PUSH_DEBOUNCE_MS = 500L
+private const val MAX_CONCURRENT_MANIFEST_REFRESHES = 3
 
 internal fun shouldPushAddonsToServer(authState: AuthState): Boolean =
     authState is AuthState.Authenticated && !authState.isAnonymous
@@ -68,6 +71,7 @@ object AddonRepository {
     private var initialized = false
     private var currentProfileId: Int = 1
     private val activeRefreshJobs = AddonRefreshJobs()
+    private val manifestRefreshPermits = Semaphore(MAX_CONCURRENT_MANIFEST_REFRESHES)
     private val pushJobsByProfile = mutableMapOf<Int, Job>()
 
     fun initialize() {
@@ -331,10 +335,13 @@ object AddonRepository {
             val job = context.job
             markRefreshing(manifestUrl, job)
             val result = runCatching {
-                val payload = fetchAddonResponseText(
-                    url = manifestUrl,
-                    forceRefresh = forceRefresh,
-                )
+                // Bound startup/refresh-all bursts instead of firing one HTTPS request per addon at once.
+                val payload = manifestRefreshPermits.withPermit {
+                    fetchAddonResponseText(
+                        url = manifestUrl,
+                        forceRefresh = forceRefresh,
+                    )
+                }
                 AddonManifestParser.parse(
                     manifestUrl = manifestUrl,
                     payload = payload,
