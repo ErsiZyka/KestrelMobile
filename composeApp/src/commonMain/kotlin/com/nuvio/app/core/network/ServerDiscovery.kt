@@ -72,7 +72,12 @@ internal object ServerDiscoveryPolicy {
         if (payload.version != 1) {
             throw ServerDiscoveryException(ServerDiscoveryFailure.UnsupportedVersion)
         }
-        if (!payload.service.equals(BrandConfig.SERVICE_ID, ignoreCase = true)) {
+        val service = payload.service
+        if (
+            !service.equals(BrandConfig.SERVICE_ID, ignoreCase = true) &&
+            !service.equals("nuvio", ignoreCase = true) &&
+            !service.equals("kestrel", ignoreCase = true)
+        ) {
             throw ServerDiscoveryException(ServerDiscoveryFailure.WrongService)
         }
         if (!payload.selfHosted) {

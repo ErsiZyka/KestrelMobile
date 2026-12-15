@@ -16,13 +16,20 @@ It is based on upstream commit `6ae08514` and is not affiliated with or endorsed
 - The iOS wrapper under `iosApp/` is intentionally untouched and still upstream; the rebrand and performance
   work in this fork target Android.
 
-**Independent from upstream services by default**
-- No Nuvio backend, Supabase URL/key, avatar/member API, updater endpoint, community/donations links or
-  `nuvio.tv` web links are used by default. The auth screen shows local-only onboarding; local profiles,
-  addons and custom media servers work without an account.
-- Hosted services, OAuth redirect settings, Android update repository and web links are optional and configured
-  via `local.properties` (see [`Docs/BRANDING.md`](Docs/BRANDING.md)).
-- Updater checks and GitHub release calls are disabled until `githubOwner`/`githubRepo` point to your repository.
+**Nuvio account and backend compatibility**
+- The official Nuvio backend (`https://api.nuvio.tv`) is enabled by default using the public Supabase
+  publishable/anon key returned by `https://api.nuvio.tv/.well-known/nuvio`, so **Nuvio accounts (email/password
+  and link sign-in), library/watch-progress sync, avatars, member features, Watch Party and custom
+  Nuvio-compatible self-hosted servers** work as upstream. Branding stays Kestrel.
+- Because it is configured, the auth screen shows the normal Sign In / Sign Up / Sign In with Link flow plus
+  "Continue Without Account" for local-only use. Local profiles, addons and media servers work with or without
+  an account.
+- The public key is not a secret and is safe to ship in the client; override the backend or blank it to run
+  fully local-only via `local.properties` (`KESTREL_SUPABASE_URL`, `KESTREL_SUPABASE_ANON_KEY`), see
+  [`Docs/BRANDING.md`](Docs/BRANDING.md). `nuvio.tv` links for link sign-in, terms, privacy, FAQ and party
+  invites are restored for compatibility.
+- The **updater remains disabled** (it will never auto-download upstream Nuvio APKs); configure
+  `githubOwner`/`githubRepo` for your own repository to enable it. Community/donations pages stay disabled.
 - GPLv3 `LICENSE` and upstream Nuvio Mobile attribution are preserved in the app's Licenses & attributions page.
 
 **Performance and packaging**

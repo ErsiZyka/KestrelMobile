@@ -12,10 +12,12 @@ This fork currently targets **Android**; the iOS wrapper under `iosApp/` is inte
 | `name` | `Kestrel` | generated `BrandConfig.NAME`, user agents, client names, default display labels |
 | `appId` | `app.kestrel.mobile` | Android `applicationId` (debug: `.debug`, benchmark: `.benchmark`) |
 | `scheme` | `kestrel` | Android deep links, OAuth redirect URIs, Infuse callbacks, party links |
-| `serviceId` | `kestrel` | self-hosted server discovery path / service id |
-| `websiteUrl` / `termsUrl` / `privacyUrl` / `faqUrl` | empty | optional web links; when empty the related links are hidden |
+| `serviceId` | `nuvio` | Nuvio-compatible discovery path (`/.well-known/nuvio`) / realtime service id |
+| `websiteUrl` / `termsUrl` / `privacyUrl` / `faqUrl` | `https://nuvio.tv/...` | Nuvio web links (link sign-in, terms, privacy, FAQ, party invites); blank hides the related links |
 | `githubOwner` / `githubRepo` | empty | in-app updater; empty disables update checks |
 | `asrModelBaseUrl` | upstream speech-model release mirror | optional Audio Sync model asset (downloaded on demand) |
+| `versionName` / `versionCode` | `1.1.0-beta.8-kestrel.2` / `167` | Android fork version override (leaves iOS `Version.xcconfig` untouched) |
+| `supabaseUrl` / `supabaseAnonKey` | `https://api.nuvio.tv` + public anon key | official Nuvio backend defaults |
 
 Gradle generates `com.nuvio.app.core.brand.BrandConfig` from this file. Runtime overrides for local builds can be
 placed in `local.properties` (gitignored):
@@ -35,17 +37,23 @@ KESTREL_SENTRY_DSN=
 
 Legacy `NUVIO_SUPABASE_*`, `SENTRY_DSN` and `TMDB_API_KEY` local properties are still read as fallback.
 
-## Independent services
+## Nuvio services & account
 
-- **No Nuvio backend by default:** Supabase URL/key are empty, `officialConfiguration()` advertises no hosted
-  capabilities, the auth screen shows local-only onboarding, link sign-in is disabled, and no avatar/member API
-  calls are made. Configure your own Supabase instance to enable hosted accounts.
+- **Official Nuvio backend enabled by default:** `supabaseUrl=https://api.nuvio.tv` and the public Supabase
+  publishable/anon key from `https://api.nuvio.tv/.well-known/nuvio` are set in `brand.properties`. The key is
+  designed to ship in clients (it is not a secret); it enables Nuvio email/password and link sign-in, library and
+  watch-progress sync, avatars/member features, Watch Party and custom Nuvio-compatible server discovery.
+- **Local-only option:** blank `KESTREL_SUPABASE_URL`/`KESTREL_SUPABASE_ANON_KEY` (or set them in
+  `local.properties` to your own Supabase instance) to disable hosted auth and show the local-only onboarding.
 - **Deep links:** `kestrel://` (auth callbacks, meta, party, downloads, addon install) plus `stremio://` for
-  addon compatibility. The old `https://nuvio.tv/party/...` filter was removed.
-- **Updates:** disabled until `githubOwner`/`githubRepo` point at your release repository.
-- **Community/donations/supporters:** disabled in full/playstore flavors and no URLs default to nuvio.tv.
-- **OAuth (Trakt/Simkl):** register your own client IDs and redirect URIs `kestrel://auth/trakt` and
-  `kestrel://auth/simkl` (override with `TRAKT_REDIRECT_URI` / `SIMKL_REDIRECT_URI` in `local.properties`).
+  addon compatibility and `https://nuvio.tv/party/...` web party links when `websiteUrl` is set.
+- **Updates:** disabled until `githubOwner`/`githubRepo` point at your release repository (never downloads
+  upstream Nuvio APKs).
+- **Community/donations/supporters pages:** disabled in the Kestrel fork; account member verification and
+  avatar catalogs still work through the Nuvio backend.
+- **OAuth (Trakt/Simkl):** redirect URIs default to `kestrel://auth/trakt` and `kestrel://auth/simkl`
+  (override with `TRAKT_REDIRECT_URI` / `SIMKL_REDIRECT_URI` in `local.properties`); register those URIs with
+  your own Trakt/Simkl client IDs, or keep upstream compatibility.
 - **Attributions:** `Licenses & attributions` keeps the upstream Nuvio Mobile GPLv3 row and adds the Kestrel row;
   existing third-party notices and the GPLv3 `LICENSE` are untouched.
 

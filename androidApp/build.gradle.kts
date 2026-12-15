@@ -59,11 +59,13 @@ val sentryMappingUploadEnabled = sentryAuthToken != null && sentryOrg != null &&
 val appVersionConfigFile = rootProject.file("iosApp/Configuration/Version.xcconfig")
 val releaseAppVersionName =
     providers.gradleProperty("nuvio.app.versionName").orNull
+        ?: brandProps.getProperty("versionName")?.trim()?.takeIf { it.isNotEmpty() }
         ?: readXcconfigValue(appVersionConfigFile, "MARKETING_VERSION")
         ?: error("MARKETING_VERSION is missing from ${appVersionConfigFile.path}")
 val releaseAppVersionCode =
-    readXcconfigValue(appVersionConfigFile, "CURRENT_PROJECT_VERSION")
-        ?.toIntOrNull()
+    brandProps.getProperty("versionCode")?.trim()?.toIntOrNull()
+        ?: readXcconfigValue(appVersionConfigFile, "CURRENT_PROJECT_VERSION")
+            ?.toIntOrNull()
         ?: error("CURRENT_PROJECT_VERSION is missing or invalid in ${appVersionConfigFile.path}")
 val requestedTaskNames = gradle.startParameter.taskNames.map { it.substringAfterLast(':') }
 val buildsReleaseApks =

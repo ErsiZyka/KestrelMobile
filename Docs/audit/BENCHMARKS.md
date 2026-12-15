@@ -47,7 +47,8 @@ Fallimenti pre-esistenti (identici prima e dopo): `AndroidDownloadLifecycleTest`
 
 ## Verifica funzionale E2E eseguita (release Kestrel)
 
-- [x] Onboarding locale senza backend (`Welcome to Kestrel`, profilo locale, nessuna chiamata a servizi Nuvio).
+- [x] Onboarding locale senza account (`Continue Without Account`) e onboarding completo Nuvio (email/password + Sign In with Link) quando il backend è configurato.
+- [x] Backend/account Nuvio abilitato di default (`https://api.nuvio.tv` + chiave pubblica da `/.well-known/nuvio`): login con credenziali errate restituisce `Invalid login credentials` dal server (nessuna richiesta a `localhost`), avatar catalog RPC raggiungibile.
 - [x] Addon Stremio-compatibile locale: manifest, catalogo 60 item, immagini, dettaglio film, lista stream.
 - [x] Playback MP4 30 s su ExoPlayer (release R8, `largeHeap` rimosso): `STATE_READY`, prima traccia video,
       avanzamento fino a fine stream, nessun crash.

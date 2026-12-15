@@ -333,15 +333,17 @@ fun brandProperty(
 val brandNameValue = brandProperty("name", "Kestrel")
 val brandAppIdValue = brandProperty("appId", "app.kestrel.mobile")
 val brandSchemeValue = brandProperty("scheme", "kestrel")
-val brandServiceIdValue = brandProperty("serviceId", "kestrel")
+val brandServiceIdValue = brandProperty("serviceId", "nuvio")
 val appVersionConfigFile = rootProject.file("iosApp/Configuration/Version.xcconfig")
 val releaseAppVersionName =
     providers.gradleProperty("nuvio.app.versionName").orNull
+        ?: brandProperty("versionName").takeIf { it.isNotEmpty() }
         ?: readXcconfigValue(appVersionConfigFile, "MARKETING_VERSION")
         ?: error("MARKETING_VERSION is missing from ${appVersionConfigFile.path}")
 val releaseAppVersionCode =
-    readXcconfigValue(appVersionConfigFile, "CURRENT_PROJECT_VERSION")
-        ?.toIntOrNull()
+    brandProperty("versionCode").toIntOrNull()
+        ?: readXcconfigValue(appVersionConfigFile, "CURRENT_PROJECT_VERSION")
+            ?.toIntOrNull()
         ?: error("CURRENT_PROJECT_VERSION is missing or invalid in ${appVersionConfigFile.path}")
 val iosDistribution =
     (
@@ -443,8 +445,18 @@ val generateRuntimeConfigs =
         localPropertiesFile.set(rootProject.layout.projectDirectory.file("local.properties"))
         appVersionName.set(releaseAppVersionName)
         appVersionCode.set(releaseAppVersionCode)
-        supabaseUrl.set(runtimeConfigValue("KESTREL_SUPABASE_URL", runtimeConfigValue("NUVIO_SUPABASE_URL")))
-        supabaseAnonKey.set(runtimeConfigValue("KESTREL_SUPABASE_ANON_KEY", runtimeConfigValue("NUVIO_SUPABASE_ANON_KEY")))
+        supabaseUrl.set(
+            runtimeConfigValue(
+                "KESTREL_SUPABASE_URL",
+                runtimeConfigValue("NUVIO_SUPABASE_URL", brandProperty("supabaseUrl")),
+            ),
+        )
+        supabaseAnonKey.set(
+            runtimeConfigValue(
+                "KESTREL_SUPABASE_ANON_KEY",
+                runtimeConfigValue("NUVIO_SUPABASE_ANON_KEY", brandProperty("supabaseAnonKey")),
+            ),
+        )
         supabaseFallbackUrl.set(runtimeConfigValue("KESTREL_SUPABASE_FALLBACK_URL", runtimeConfigValue("NUVIO_SUPABASE_FALLBACK_URL")))
         sentryDsn.set(runtimeConfigValue("KESTREL_SENTRY_DSN", runtimeConfigValue("SENTRY_DSN")))
         tmdbApiKey.set(runtimeConfigValue("KESTREL_TMDB_API_KEY", runtimeConfigValue("TMDB_API_KEY")))
