@@ -64,8 +64,8 @@ internal fun HomeHeroMetaRows(
         ?.let(::formatOneDecimal)
     val primaryImdbRating = imdbRating?.takeIf { !isSeries && badges.isEmpty() }
     val secondaryImdbRating = imdbRating?.takeIf { primaryImdbRating == null }
-    val horizontalAlignment = if (isTablet) Alignment.Start else Alignment.CenterHorizontally
-    val rowArrangement = Arrangement.spacedBy(8.dp, horizontalAlignment)
+    val horizontalAlignment = Alignment.Start
+    val rowArrangement = Arrangement.spacedBy(8.dp, Alignment.Start)
 
     Column(
         modifier = Modifier.fillMaxWidth(),

@@ -117,7 +117,7 @@ import org.jetbrains.compose.resources.stringResource
 
 internal val AuthTextPrimary = Color(0xFFF5F7F8)
 internal val AuthTextSecondary = Color(0xFF969CA3)
-private val AuthTextMuted = Color(0xFF6E7178)
+private val AuthTextMuted = Color(0xFF91969E)
 private val AuthPrimaryButtonBackground = Color(0xFFF5F5F5)
 private val AuthPrimaryButtonText = Color(0xFF111111)
 internal val AuthFieldBackground = Color.White.copy(alpha = 0.04f)
@@ -938,7 +938,7 @@ private fun AuthTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(8.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -1032,7 +1032,7 @@ internal fun AuthPrimaryButton(
             .fillMaxWidth()
             .height(height),
         enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(8.dp),
         contentPadding = PaddingValues(0.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = AuthPrimaryButtonBackground,
@@ -1159,7 +1159,7 @@ internal fun AuthSecondaryButton(
             .fillMaxWidth()
             .height(height),
         enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(8.dp),
         border = BorderStroke(1.dp, AuthSecondaryButtonBorder),
         contentPadding = PaddingValues(0.dp),
         colors = ButtonDefaults.buttonColors(

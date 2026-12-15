@@ -1,6 +1,5 @@
 package com.nuvio.app.features.home.components
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.MutatePriority
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,8 +25,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,7 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -54,10 +61,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.nuvio.app.core.ui.focusedAlignment
-import com.nuvio.app.core.ui.rememberBackdropFocusState
-import com.nuvio.app.core.ui.revealAlpha
 import com.nuvio.app.core.ui.heroStretchHeight
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.core.ui.ScreenActivityEffect
@@ -154,8 +159,7 @@ fun HomeHeroSection(
                 pagerState = pagerState,
                 itemCount = items.size,
                 coroutineScope = coroutineScope,
-            )
-            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)),
+            ),
     ) {
         val layout = homeHeroLayout(
             maxWidthDp = maxWidth.value,
@@ -207,15 +211,13 @@ fun HomeHeroSection(
             HorizontalPager(
                 state = pagerState,
                 userScrollEnabled = false,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = 0.01f },
+                modifier = Modifier.fillMaxSize(),
             ) {
                 Box(modifier = Modifier.fillMaxSize())
             }
 
             Box(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().clipToBounds(),
             ) {
                 Box(
                     modifier = Modifier
@@ -226,7 +228,6 @@ fun HomeHeroSection(
                     visiblePages.forEach { layer ->
                         key(layer.itemIndex) {
                             val layerImageUrl = items[layer.itemIndex].banner ?: items[layer.itemIndex].poster
-                            val backdropFocus = rememberBackdropFocusState(layerImageUrl)
                             AsyncImage(
                                 model = layerImageUrl,
                                 contentDescription = items[layer.itemIndex].name,
@@ -235,33 +236,47 @@ fun HomeHeroSection(
                                     .graphicsLayer {
                                         val offset = scrollOffsetPx
                                         val scrollScale = heroBackgroundScrollScale(offset)
-                                        alpha = layer.visibility * backdropFocus.revealAlpha
+                                        alpha = layer.visibility
                                         translationX = -layer.offset * heroWidthPx * HERO_BACKGROUND_PARALLAX
                                         translationY = heroBackgroundScrollTranslationY(offset)
                                         scaleX = HERO_BACKGROUND_SCALE * scrollScale
                                         scaleY = HERO_BACKGROUND_SCALE * scrollScale
                                     },
-                                alignment = backdropFocus.focusedAlignment(
-                                    if (layout.isTablet) Alignment.TopCenter else Alignment.Center,
-                                ),
+                                alignment = if (layout.isTablet) Alignment.TopCenter else Alignment.Center,
                                 contentScale = ContentScale.Crop,
-                                onSuccess = { state -> backdropFocus.onImageLoaded(state.result.image) },
-                                onError = { backdropFocus.onImageFailed() },
                             )
                         }
                     }
                 }
 
+                // Top scrim keeps status-bar icons readable over bright backdrops.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(130.dp)
+                        .align(Alignment.TopCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Black.copy(alpha = 0.55f),
+                                    Color.Transparent,
+                                ),
+                            ),
+                        ),
+                )
+
+                // Cinematic bottom scrim fading into the app background.
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.background.copy(alpha = 0.02f),
-                                    MaterialTheme.colorScheme.background.copy(alpha = 0.12f),
-                                    MaterialTheme.colorScheme.background.copy(alpha = 0.34f),
-                                    MaterialTheme.colorScheme.background.copy(alpha = 0.78f),
+                                colorStops = arrayOf(
+                                    0.00f to Color.Transparent,
+                                    0.38f to MaterialTheme.colorScheme.background.copy(alpha = 0.10f),
+                                    0.62f to MaterialTheme.colorScheme.background.copy(alpha = 0.55f),
+                                    0.84f to MaterialTheme.colorScheme.background.copy(alpha = 0.92f),
+                                    1.00f to MaterialTheme.colorScheme.background,
                                 ),
                             ),
                         ),
@@ -294,7 +309,7 @@ fun HomeHeroSection(
                             },
                         )
                         .padding(vertical = layout.contentVerticalPadding),
-                    horizontalAlignment = if (layout.isTablet) Alignment.Start else Alignment.CenterHorizontally,
+                    horizontalAlignment = Alignment.Start,
                 ) {
                     Box(
                         modifier = Modifier
@@ -323,38 +338,53 @@ fun HomeHeroSection(
                         }
                     }
 
-                    if (!layout.isTablet) {
-                        Spacer(modifier = Modifier.height(14.dp))
+                    if (!layout.isTablet && onItemClick != null) {
+                        Spacer(modifier = Modifier.height(16.dp))
                         Surface(
-                            modifier = Modifier
-                                .clickable(enabled = onItemClick != null) {
-                                    onItemClick?.invoke(currentItem)
-                                },
+                            onClick = { onItemClick.invoke(currentItem) },
                             color = MaterialTheme.colorScheme.onBackground,
                             contentColor = MaterialTheme.colorScheme.background,
-                            shape = RoundedCornerShape(40.dp),
+                            shape = RoundedCornerShape(6.dp),
                         ) {
-                            Text(
-                                text = stringResource(Res.string.home_view_details),
-                                modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 11.dp),
+                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Info,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = stringResource(Res.string.home_view_details),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontSize = 15.sp,
+                                        lineHeight = 20.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                )
+                            }
                         }
                     }
 
                     if (items.size > 1) {
                         Spacer(modifier = Modifier.height(if (layout.isTablet) 14.dp else 12.dp))
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            items.forEachIndexed { index, _ ->
+                            items.forEachIndexed { index, item ->
                                 val activeFraction = visiblePages
                                     .firstOrNull { it.itemIndex == index }
                                     ?.visibility ?: 0f
+                                val active = activeFraction > 0.01f
                                 Box(
                                     modifier = Modifier
+                                        .semantics {
+                                            contentDescription = item.name
+                                            selected = index == currentPage % items.size
+                                        }
                                         .clickable {
                                             coroutineScope.launch {
                                                 pagerState.animateScrollToPage(
@@ -362,13 +392,18 @@ fun HomeHeroSection(
                                                 )
                                             }
                                         }
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.onBackground)
-                                        .graphicsLayer {
-                                            alpha = 0.35f + (0.57f * activeFraction)
-                                        }
-                                        .width(8.dp + (24.dp * activeFraction))
-                                        .height(8.dp),
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(
+                                            if (active) {
+                                                MaterialTheme.colorScheme.primary.copy(
+                                                    alpha = 0.45f + 0.55f * activeFraction,
+                                                )
+                                            } else {
+                                                MaterialTheme.colorScheme.onBackground.copy(alpha = 0.40f)
+                                            },
+                                        )
+                                        .width(6.dp + (16.dp * activeFraction))
+                                        .height(3.dp),
                                 )
                             }
                         }
@@ -405,9 +440,7 @@ fun HomeHeroReservedSpace(
     mobileBelowSectionHeightHint: Dp? = null,
 ) {
     BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)),
+        modifier = modifier.fillMaxWidth(),
     ) {
         val layout = homeHeroLayout(
             maxWidthDp = maxWidth.value,
@@ -437,10 +470,8 @@ private fun HeroContentBlock(
     val logoUrl = item.logo?.takeIf { it.isNotBlank() }
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .animateContentSize(),
-        horizontalAlignment = if (layout.isTablet) Alignment.Start else Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.Start,
     ) {
         if (logoUrl != null && !logoLoadError) {
             AsyncImage(
@@ -452,7 +483,7 @@ private fun HeroContentBlock(
                     .clickable(enabled = onItemClick != null) {
                         onItemClick?.invoke(item)
                     },
-                alignment = if (layout.isTablet) Alignment.CenterStart else Alignment.Center,
+                alignment = Alignment.CenterStart,
                 contentScale = ContentScale.Fit,
                 onError = { logoLoadError = true },
             )
@@ -464,14 +495,14 @@ private fun HeroContentBlock(
                     .clickable(enabled = onItemClick != null) {
                         onItemClick?.invoke(item)
                     },
-                style = if (layout.isTablet) {
-                    MaterialTheme.typography.displaySmall
-                } else {
-                    MaterialTheme.typography.displaySmall
-                },
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontSize = if (layout.isTablet) 40.sp else 32.sp,
+                    lineHeight = if (layout.isTablet) 44.sp else 36.sp,
+                    letterSpacing = (-0.5).sp,
+                ),
                 color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.Black,
-                textAlign = if (layout.isTablet) TextAlign.Start else TextAlign.Center,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Start,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

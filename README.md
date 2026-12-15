@@ -99,6 +99,31 @@ profile/data, PSS after explicit GC. Full method, raw runs and limits in
 - E2E checked on release build: local addon catalog, details, MP4 playback, 2 audio tracks, 2 embedded
   subtitles (selected and rendered), addon subtitles, tab/player navigation.
 
+## Cinematic UI & motion (kestrel.3)
+
+![Kestrel Cinematic home](Docs/audit/screenshots/kestrel_cinematic_home_release.png)
+
+- **Charcoal + Kestrel coral by default**: near-black `#0B0B0F` surfaces, `#16161A`/`#1F1F24` layers,
+  coral `#FF5A5F` accent (default theme), bolder display typography.
+- **Full-bleed billboard hero**: edge-to-edge backdrop, top + bottom cinematic scrims, left-aligned logo/title/meta,
+  white rectangular Details CTA, thin coral pager bars with accessibility semantics. Removed the per-image
+  saliency/Dijkstra backdrop-focus analysis from Home and Details heroes (startup/detail CPU win).
+- **Solid Netflix-style bottom bar**: equal icon+label tabs on charcoal with a GPU-animated coral indicator
+  (scale/alpha), 48dp touch areas; jelly/glow/haze blur are no longer the default phone navigation
+  (still selectable in Appearance if desired).
+- **Rows and cards**: compact bold row headers, transparent chevron, refined 13sp/11sp title and detail lines,
+  GPU press-scale (0.96 spring) on poster cards shared with the existing lift/zoom interaction.
+- **Details & auth**: left-aligned details hero with rectangular 8dp Play CTA and rounded-square action buttons;
+  auth fields/buttons use matching 8dp corners and improved muted-text contrast.
+- **Motion guardrails**: no new dependencies, no blur/haze in the default path, animations use
+  `graphicsLayer` scale/alpha or short `animateFloatAsState`/spring (Compose motion scale respected).
+- UI review and fixes by GPT-6.3 Astra low thinking are recorded in
+  [`Docs/audit/ui-astra-review.md`](Docs/audit/ui-astra-review.md).
+
+Screenshots: [`home`](Docs/audit/screenshots/kestrel_cinematic_home_release.png),
+[`details`](Docs/audit/screenshots/kestrel_cinematic_details.png),
+[`auth`](Docs/audit/screenshots/kestrel_cinematic_auth.png).
+
 ## Build (Android)
 
 Requires Android Studio / Android SDK 37.1 and JDK 17+.

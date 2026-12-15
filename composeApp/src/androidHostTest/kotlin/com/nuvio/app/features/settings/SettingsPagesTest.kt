@@ -124,6 +124,10 @@ class SettingsPagesTest {
             assertEquals(destination, opened)
         }
         compose.onNode(hasText("Navigation Bar") and hasClickAction()).performScrollTo().performClick()
+        // Kestrel defaults to Classic; pick Compact first so the header no longer contains "Classic"
+        // and the Classic option is unambiguous, then switch back and verify persistence.
+        compose.onNodeWithText("Always Compact").performScrollTo().performClick()
+        assertEquals(NavBarStyle.COMPACT, ThemeSettingsRepository.navBarStyle.value)
         compose.onNodeWithText("Classic").performScrollTo().performClick()
         assertEquals(NavBarStyle.CLASSIC, ThemeSettingsRepository.navBarStyle.value)
         compose.runOnIdle { ThemeSettingsRepository.onProfileChanged() }

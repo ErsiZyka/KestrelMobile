@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -32,6 +34,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -39,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
 import org.jetbrains.compose.resources.DrawableResource
@@ -390,28 +394,109 @@ private fun NavItemLabel(
 
 
 /**
- * Classic flat navigation bar — the original pre-pill implementation.
- * No floating pill, no labels, no scroll behavior. Simple icon row with a top divider.
+ * Kestrel Cinematic bottom bar: solid charcoal surface, hairline top border, equal items with
+ * icon + label and a GPU-animated coral indicator. No jelly/glow/haze blur in the default path.
  */
 @Composable
 fun NuvioClassicNavigationBar(
     modifier: Modifier = Modifier,
     content: @Composable NuvioNavigationBarScope.() -> Unit,
 ) {
-    val tokens = MaterialTheme.nuvio
-    Column(modifier.fillMaxWidth()) {
+    val background = MaterialTheme.colorScheme.background
+    val dividerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(background),
+    ) {
         androidx.compose.material3.HorizontalDivider(
             thickness = NuvioTokens.Space.hairline,
-            color = tokens.colors.borderDefault,
+            color = dividerColor,
         )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(nuvioBottomNavigationBarInsets().asPaddingValues())
-                .padding(horizontal = NuvioTokens.Space.s4, vertical = nuvioBottomNavigationExtraVerticalPadding),
-            horizontalArrangement = Arrangement.spacedBy(tokens.spacing.controlGap, Alignment.CenterHorizontally),
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             NuvioClassicNavigationBarScopeImpl(this).content()
+        }
+    }
+}
+
+@Composable
+private fun ClassicNavIndicator(
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val accent = MaterialTheme.nuvio.colors.accent
+    val progress by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = NuvioTokens.Motion.normalMillis,
+            easing = NuvioTokens.Motion.standard,
+        ),
+        label = "classic_nav_indicator",
+    )
+    Box(
+        modifier = modifier
+            .size(width = 22.dp, height = 3.dp)
+            .graphicsLayer {
+                scaleX = 0.35f + 0.65f * progress
+                alpha = progress
+            }
+            .clip(RoundedCornerShape(2.dp))
+            .background(accent),
+    )
+}
+
+@Composable
+private fun RowScope.ClassicNavItemFrame(
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    label: String?,
+    content: @Composable (Color) -> Unit,
+) {
+    val tokens = MaterialTheme.nuvio
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) Color.White else tokens.colors.textMuted.copy(alpha = 0.88f),
+        label = "classic_nav_item_color",
+    )
+    Column(
+        modifier = modifier
+            .weight(1f)
+            .clip(RoundedCornerShape(10.dp))
+            .selectable(
+                selected = selected,
+                enabled = true,
+                role = Role.Tab,
+                onClick = onClick,
+            )
+            .heightIn(min = 48.dp)
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        ClassicNavIndicator(selected = selected)
+        Spacer(modifier = Modifier.height(5.dp))
+        Box(modifier = Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+            content(contentColor)
+        }
+        if (!label.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(1.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    lineHeight = 13.sp,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                ),
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -429,32 +514,20 @@ private class NuvioClassicNavigationBarScopeImpl(
         modifier: Modifier,
         label: String?,
     ) {
-        val tokens = MaterialTheme.nuvio
-        val palette = MaterialTheme.themePalette
-        val iconColor by animateColorAsState(
-            targetValue = if (selected) tokens.colors.accent else tokens.colors.textMuted,
-            label = "classic_nav_icon_color",
-        )
         with(rowScope) {
-            Icon(
-                modifier = modifier
-                    .widthIn(max = tokens.components.navItemMaxWidth)
-                    .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .clip(tokens.components.navItemShape)
-                    .selectable(
-                        selected = selected,
-                        enabled = true,
-                        role = Role.Tab,
-                        onClick = onClick,
-                    )
-                    .padding(NuvioTokens.Space.s10)
-                    .size(tokens.components.navIconSize)
-                    .then(if (selected) Modifier.gradientMask(palette.accentBrush()) else Modifier),
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = if (selected) Color.White else iconColor,
-            )
+            ClassicNavItemFrame(
+                selected = selected,
+                onClick = onClick,
+                modifier = modifier,
+                label = label,
+            ) { tint ->
+                Icon(
+                    imageVector = icon,
+                    contentDescription = contentDescription,
+                    tint = tint,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
         }
     }
 
@@ -467,32 +540,20 @@ private class NuvioClassicNavigationBarScopeImpl(
         modifier: Modifier,
         label: String?,
     ) {
-        val tokens = MaterialTheme.nuvio
-        val palette = MaterialTheme.themePalette
-        val iconColor by animateColorAsState(
-            targetValue = if (selected) tokens.colors.accent else tokens.colors.textMuted,
-            label = "classic_nav_icon_color",
-        )
         with(rowScope) {
-            Icon(
-                modifier = modifier
-                    .widthIn(max = tokens.components.navItemMaxWidth)
-                    .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .clip(tokens.components.navItemShape)
-                    .selectable(
-                        selected = selected,
-                        enabled = true,
-                        role = Role.Tab,
-                        onClick = onClick,
-                    )
-                    .padding(NuvioTokens.Space.s10)
-                    .size(tokens.components.navIconSize)
-                    .then(if (selected) Modifier.gradientMask(palette.accentBrush()) else Modifier),
-                painter = painterResource(icon),
-                contentDescription = contentDescription,
-                tint = if (selected) Color.White else iconColor,
-            )
+            ClassicNavItemFrame(
+                selected = selected,
+                onClick = onClick,
+                modifier = modifier,
+                label = label,
+            ) { tint ->
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = contentDescription,
+                    tint = tint,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
         }
     }
 
@@ -504,22 +565,12 @@ private class NuvioClassicNavigationBarScopeImpl(
         label: String?,
         content: @Composable () -> Unit,
     ) {
-        val tokens = MaterialTheme.nuvio
         with(rowScope) {
-            Box(
-                modifier = modifier
-                    .widthIn(max = tokens.components.navItemMaxWidth)
-                    .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .clip(tokens.components.navItemShape)
-                    .selectable(
-                        selected = selected,
-                        enabled = true,
-                        role = Role.Tab,
-                        onClick = onClick,
-                    )
-                    .padding(NuvioTokens.Space.s10),
-                contentAlignment = Alignment.Center,
+            ClassicNavItemFrame(
+                selected = selected,
+                onClick = onClick,
+                modifier = modifier,
+                label = label,
             ) {
                 content()
             }

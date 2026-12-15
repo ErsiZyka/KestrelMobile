@@ -109,3 +109,18 @@ Docs/audit/fixture/bench.sh app.kestrel.mobile \
 # test unitari
 ./gradlew :composeApp:testAndroidHostTest
 ```
+
+
+## Cinematic UI (kestrel.3) — verifica
+
+Restyle Core: tema charcoal/coral di default, hero full-bleed, bottom bar classica con indicatore corallo,
+card con press-scale GPU, dettagli/auth rettangolari, rimossa l'analisi saliency `BackdropFocus` da Home e
+Details. Test unitari: 2.938, stessi 7 fallimenti pre-esistenti (0 nuove regressioni); test mirati
+`HomeHeroPagerTest`, `SettingsPagesTest`, `ThemeAccessTest` verdi. Build release ok (versionCode 168,
+arm64 69.13 MB).
+
+Nota misura: nell'ultima sessione l'emulatore host era degradato (janky frame ~93 anche sull'APK baseline Nuvio,
+p50 ~27 ms su entrambi), quindi i frame janky non sono un confronto valido. Nel run back-to-back:
+CPU app durante il flow **3.410 ms vs 4.580 ms** baseline, PSS Home **79,9 vs 80,3 MB**, richieste catalogo
+**0 vs 1**. Il design non aggiunge dipendenze né blur/haze di default; le animazioni sono solo
+`graphicsLayer`/`animateFloatAsState` e l'analisi saliency è stata rimossa.

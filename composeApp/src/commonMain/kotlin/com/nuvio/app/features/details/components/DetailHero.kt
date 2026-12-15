@@ -45,13 +45,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.graphicsLayer
 import coil3.compose.AsyncImage
-import com.nuvio.app.core.ui.focusedAlignment
-import com.nuvio.app.core.ui.rememberBackdropFocusState
-import com.nuvio.app.core.ui.revealAlpha
 import com.nuvio.app.core.ui.featherArtwork
 import com.nuvio.app.core.ui.heroStretchHeight
 import com.nuvio.app.core.ui.heroStretchZoom
@@ -125,7 +124,6 @@ fun DetailHero(
                 ) {
                     val imageUrl = meta.background ?: meta.poster
                     if (imageUrl != null) {
-                        val backdropFocus = rememberBackdropFocusState(imageUrl)
                         AsyncImage(
                             model = imageUrl,
                             contentDescription = meta.name,
@@ -135,23 +133,18 @@ fun DetailHero(
                                 .height(heroHeight)
                                 .heroStretchZoom(stretchPx)
                                 .graphicsLayer {
-                                    alpha = backdropFocus.revealAlpha
                                     translationY = scrollOffset() * 0.5f
                                     scaleX = 1.08f
                                     scaleY = 1.08f
                                 },
-                            alignment = backdropFocus.focusedAlignment(
-                                if (isTablet) Alignment.TopCenter else Alignment.Center,
-                            ),
+                            alignment = if (isTablet) Alignment.TopCenter else Alignment.Center,
                             contentScale = ContentScale.Crop,
                             onSuccess = { state ->
-                                backdropFocus.onImageLoaded(state.result.image)
                                 onBackdropLoaded(
                                     state.painter,
                                     loadedBackdropImageBitmap(state.result),
                                 )
                             },
-                            onError = { backdropFocus.onImageFailed() },
                         )
                     } else {
                         Box(
@@ -226,11 +219,26 @@ fun DetailHero(
                     }
                 }
 
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(130.dp)
+                        .align(Alignment.TopCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Black.copy(alpha = 0.55f),
+                                    Color.Transparent,
+                                ),
+                            ),
+                        ),
+                )
+
                 if (!cinematicBackground) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(if (isTablet) 360.dp else 320.dp)
+                            .height(if (isTablet) 380.dp else 340.dp)
                             .align(Alignment.BottomCenter)
                             .background(
                                 Brush.verticalGradient(
@@ -251,9 +259,9 @@ fun DetailHero(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = if (isTablet) 32.dp else 18.dp)
-                        .padding(bottom = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                        .padding(horizontal = if (isTablet) 32.dp else 20.dp)
+                        .padding(bottom = 10.dp),
+                    horizontalAlignment = Alignment.Start,
                 ) {
                     if (logoUrl != null && !logoLoadError) {
                         AsyncImage(
@@ -263,7 +271,7 @@ fun DetailHero(
                                 .fillMaxWidth(if (isTablet) 0.56f else 0.6f)
                                 .widthIn(max = contentMaxWidth)
                                 .height(if (isTablet) 72.dp else 80.dp),
-                            alignment = Alignment.Center,
+                            alignment = Alignment.CenterStart,
                             contentScale = ContentScale.Fit,
                             onError = { logoLoadError = true },
                         )
@@ -271,9 +279,20 @@ fun DetailHero(
                         Text(
                             text = meta.name,
                             modifier = Modifier.fillMaxWidth(),
-                            style = if (isTablet) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge,
+                            style = (
+                                if (isTablet) {
+                                    MaterialTheme.typography.displaySmall
+                                } else {
+                                    MaterialTheme.typography.displayLarge
+                                }
+                            ).copy(
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                letterSpacing = (-0.5).sp,
+                            ),
                             color = MaterialTheme.colorScheme.onBackground,
-                            textAlign = TextAlign.Center,
+                            textAlign = TextAlign.Start,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
 
@@ -283,7 +302,7 @@ fun DetailHero(
                             text = meta.genres.take(3).joinToString(" \u2022 "),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
+                            textAlign = TextAlign.Start,
                         )
                     }
                 }

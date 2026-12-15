@@ -94,15 +94,19 @@ object ThemeColors {
         backgroundCard = Color(0xFF20242A),
     )
 
+    // Kestrel Cinematic default: charcoal surfaces with Kestrel coral accent.
     val Crimson = ThemeColorPalette(
-        secondary = Color(0xFFE53935),
-        secondaryVariant = Color(0xFFC62828),
-        nativeAccentHex = "#E53935",
-        focusRing = Color(0xFFFF5252),
-        focusBackground = Color(0xFF3D1A1A),
-        background = Color(0xFF0D0D0D),
-        backgroundElevated = Color(0xFF1A1A1A),
-        backgroundCard = Color(0xFF241A1A),
+        secondary = Color(0xFFFF5A5F),
+        secondaryVariant = Color(0xFFE0484D),
+        accentGradient = listOf(Color(0xFFFF8A8D), Color(0xFFFF5A5F), Color(0xFFE0484D)),
+        nativeAccentHex = "#FF5A5F",
+        onSecondary = Color(0xFF0B0B0F),
+        onSecondaryVariant = Color(0xFF0B0B0F),
+        focusRing = Color(0xFFFFB4B8),
+        focusBackground = Color(0xFF2A1114),
+        background = Color(0xFF0B0B0F),
+        backgroundElevated = Color(0xFF16161A),
+        backgroundCard = Color(0xFF1F1F24),
     )
 
     val Ocean = ThemeColorPalette(
