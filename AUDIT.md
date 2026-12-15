@@ -6,9 +6,9 @@ Ambiente: Windows 11, 32 GB RAM, NVIDIA RTX 5060; JDK 21; Gradle 9.4.1; AGP 9.2.
 Dispositivo di misura: Android Emulator API 36 (`google_apis`, x86_64), 1080×2400 @ 420 dpi, 6 GB RAM, 4 core, GPU host.
 
 Documenti di dettaglio (evidenza file:riga per ogni finding):
-- [`docs/audit/compose-startup-audit.md`](docs/audit/compose-startup-audit.md)
-- [`docs/audit/player-network-audit.md`](docs/audit/player-network-audit.md)
-- [`docs/audit/build-deps-audit.md`](docs/audit/build-deps-audit.md)
+- [`Docs/audit/compose-startup-audit.md`](Docs/audit/compose-startup-audit.md)
+- [`Docs/audit/player-network-audit.md`](Docs/audit/player-network-audit.md)
+- [`Docs/audit/build-deps-audit.md`](Docs/audit/build-deps-audit.md)
 
 ---
 
@@ -154,6 +154,6 @@ Legenda: **P0** startup bloccato/ANR/OOM; **P1** jank o costo sostenuto su hot p
 2. **M2 — Rebranding Kestrel**: nome centralizzato (`brand.properties` → `BrandConfig` generato), `applicationId`/bundle id `app.kestrel.mobile`, scheme `kestrel`, icone/logo/splash corallo+carbone, rimozione servizi Nuvio di default (backend/auth/updater/link), attribuzioni GPL preservate.
 3. **M3 — Performance player/UI**: fix P1-1/P1-2 (ricomposizione 4 Hz), PL-1/PL-2 (ticker/snapshot), PL-3 (buffer Exo), PL-5 (artwork), PL-7 (cache mpv), P1-4 (collect per card), P1-11 (remember tema).
 4. **M4 — Rete/cache/Coil/startup**: cache TTL catalogs, Coil config, hero sizing, download store lazy, locale once, `runBlocking` ridotti; B-1/B-5 (debug symbols, deps inutili), eventuale `largeHeap`.
-5. **M5 — Test e benchmark**: test unitari, benchmark prima/dopo su emulatore (startup, PSS, CPU, janky frames, APK size), verifica E2E con addon locale + video di test (playback, tracce audio, sottotitoli, addon, navigazione, auth locale), aggiornamento `docs/audit/` con risultati reali.
+5. **M5 — Test e benchmark**: test unitari, benchmark prima/dopo su emulatore (startup, PSS, CPU, janky frames, APK size), verifica E2E con addon locale + video di test (playback, tracce audio, sottotitoli, addon, navigazione, auth locale), aggiornamento `Docs/audit/` con risultati reali.
 
 Ogni milestone avrà commit separato sul branch `kestrel`.

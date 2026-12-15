@@ -40,3 +40,8 @@ iosApp/Configuration/DeviceSigning.local.json
 
 # Local release signing keystore used for local benchmark/release builds
 *.keystore
+
+# Fork audit documentation (case-insensitive Windows otherwise matches "Docs")
+!Docs/
+!Docs/audit/
+!Docs/audit/**
