@@ -1,0 +1,110 @@
+# Kestrel — Benchmark e verifica (before/after)
+
+Data: 2026-12-15. Branch `kestrel` (base `6ae08514`).
+Tutte le misure sono state eseguite sullo stesso emulatore Android API 36 (`google_apis`, x86_64),
+1080×2400 @ 420 dpi, 6 GB RAM, 4 core, GPU host; dispositivo rooted solo per injectare il profilo/addon di test.
+
+## Fixture di test
+
+- `Docs/audit/fixture/server.py`: addon Stremio-compatibile locale su `http://10.0.2.2:8099`,
+  60 film, 12 poster/backdrop deterministici, 1 stream MP4 di 30 s (H.264 + 2 tracce audio AAC + 2 sottotitoli
+  embedded IT/EN) + sottotitoli esterni SRT/ASS.
+- `Docs/audit/fixture/bench.sh`: flow scriptato riproducibile (cold start ×3, scroll Home, apertura dettagli,
+  tab, misura PSS/CPU/gfxinfo/richieste addon).
+- Baseline = APK release ufficiale Nuvio `com.nuvio.app` (stesso commit, x86_64) installato in parallelo.
+- Kestrel = APK release `app.kestrel.mobile` x86_64 costruito dopo le ottimizzazioni.
+- PSS misurato dopo `kill -10 <pid>` (GC esplicito) per confrontare memoria viva, non solo heap allocato.
+
+## Risultati
+
+| Metrica | Baseline Nuvio release | Kestrel release (finale) | Note |
+|---|---:|---:|---|
+| Cold start (mediana di 4 sessioni da 3 run) | ~630 ms | ~563 ms | range alto: baseline 574–856 ms, Kestrel 527–774 ms; emulatore rumoroso, miglioramento indicativo ~10% |
+| PSS Home dopo settle + GC | 81,3 MB | 78,2 MB | −3,1 MB (~3,8%); range baseline 81,3–86,0 MB |
+| PSS dopo flow scriptato + GC | 89,4 MB | 86,5–90,1 MB | ~−3 MB; range baseline 89,4–93,2 MB |
+| CPU app durante flow (~26 s) | 4.160–5.600 ms | 4.240–5.370 ms | nessuna differenza significativa misurabile sull'emulatore |
+| Frame janky (gfxinfo) | 18–26 | 18–26 | sostanzialmente invariati; il flow Home non evidenzia regressioni |
+| Richieste addon durante flow | 1 catalogo | **0** | cache TTL 120 s in memoria: riapertura/navigazione non rifà la richiesta |
+| Richieste addon all'avvio (manifest + catalogo + hero meta) | 12 | 12 | invariato (contenuto reale necessario) |
+| Player 10 s CPU / PSS | 1.630 ms / 119,4 MB | 1.710 ms / 118,0 MB | nessuna regressione; ROM deallocata/artwork ridotto |
+| APK release arm64-v8a | 69,43 MB | **69,13 MB** | −0,30 MB |
+| APK release armeabi-v7a | 66,55 MB | **66,25 MB** | −0,30 MB |
+| APK release x86_64 | 72,53 MB | **72,23 MB** | −0,30 MB |
+| APK release x86 | 72,50 MB | **rimosso** | ABI legacy non più distribuita → −72,5 MB di artefatti totali |
+| Artefatti release totali | 281,0 MB (4 APK) | **207,6 MB (3 APK)** | −73,4 MB (−26%) |
+| APK debug universale | 253,51 MB | **253,15 MB** | −0,36 MB |
+| Test `:composeApp:testAndroidHostTest` | 2.938 test / 7 fallimenti / 14 skipped | 2.938 test / **7 fallimenti pre-esistenti invariati** / 14 skipped | nessuna nuova regressione |
+| Test branding mirati (AppUrlBridge, InfusePlayback, DeviceSessionRegistration, LibraryRepository, MediaBrowser, Plex, StreamAutoPlay, SimklPkce, Newznab) | — | **tutti verdi** | aggiornati a `kestrel://` / `Kestrel` |
+
+Fallimenti pre-esistenti (identici prima e dopo): `AndroidDownloadLifecycleTest` (3 test b/g), `DownloadSubtitlesTest`
+(2 test), `SubtitleFontImportTest` (1 test).
+
+> Limiti: emulatore con GPU host e carico variabile; misure CPU/janky ad alta varianza. Non è stato possibile
+> misurare il consumo energetico reale né playback 4K/DRM/streaming su dispositivo fisico. Le ottimizzazioni
+> strutturali (rimozione ricomposizione 4 Hz del player, rimozione snapshot storm mpv, cache catalogo TTL,
+> riduzione buffer/bitmap/subtitle cache) sono verificate a livello di codice e tramite test funzionali, ma su
+> hardware reale va eseguita una Macrobenchmark (`StartupTimingMetric`/`FrameTimingMetric`) e Perfetto.
+
+## Verifica funzionale E2E eseguita (release Kestrel)
+
+- [x] Onboarding locale senza backend (`Welcome to Kestrel`, profilo locale, nessuna chiamata a servizi Nuvio).
+- [x] Addon Stremio-compatibile locale: manifest, catalogo 60 item, immagini, dettaglio film, lista stream.
+- [x] Playback MP4 30 s su ExoPlayer (release R8, `largeHeap` rimosso): `STATE_READY`, prima traccia video,
+      avanzamento fino a fine stream, nessun crash.
+- [x] 2 tracce audio rilevate (English/Italian); selezione **Italiano** → `AUDIO id=3 lang=it selected=true`.
+- [x] 2 sottotitoli embedded rilevati; selezione **Italian** → `TEXT id=5 lang=it selected=true` e cues renderizzati
+      a schermo (`Sottotitolo di test locale (Italiano)`).
+- [x] Sottotitoli addon dal campo `subtitles` dello stream visibili nel pannello (Addons > Italian).
+- [x] Navigazione Home ↔ dettagli ↔ streams ↔ player ↔ player fullscreen/landscape; tab Home/Search/Library/Profile.
+- [x] Cache addon e catalogo: richieste duplicate evitate durante il flow; cache sottotitoli riutilizzata.
+- [x] Build release con `debugSymbolLevel=NONE`, ABI `x86` rimossa, `largeHeap` rimosso.
+
+Screenshot: `Docs/audit/screenshots/` (`kestrel_auth_debug.png`, `kestrel_release_home_fixture.png`,
+`kestrel_release_player.png`, `kestrel_subtitle_italian.png`, `baseline_old_*.png`).
+
+## Ottimizzazioni applicate in questo ciclo
+
+Player/media:
+- `PlayerScreenRuntimeUi`: letture dello snapshot 250 ms deferite (`displayedPositionMs` lambda, dati P2P solo in
+  modalità P2P) → niente ricomposizione dell'intero albero UI 4 volte/s.
+- `PlayerScreenRuntimeEffects`: effetto skip keyed sul bucket di secondo derivato, non su `positionMs` grezzo.
+- ExoPlayer: ticker snapshot solo se `isPlaying`/`STATE_BUFFERING`; `DefaultLoadControl` 15 s/45 s con cap 64 MB
+  (era 50 s/50 s senza cap); default buffer custom 64 MB.
+- libmpv: rimosso dispatch snapshot su ogni evento `time-pos`, ticker attivo solo se non in pausa,
+  `demuxer-max-bytes` 48 MB / back-cache 16 MB (era 64+64 MB), `vd-lavc-film-grain=auto`.
+- Now-playing: una sola bitmap condivisa per artwork/album/display/notification (evita ~12 MB di copie).
+- `SubtitleFileCache`: riuso per URL (sidecar), download parallelo max 4, cap 16 MB/file e 64 MB/128 file cache,
+  timeouts espliciti.
+- `VodCache` init su main thread e altri punti P2P restano documentati in `AUDIT.md`.
+
+Rete/cache/Coil/UI/startup:
+- `CatalogData`: cache TTL 120 s in memoria (LRU max 48 voci, entry max 2 MB, bypass con `forceRefresh`).
+- `AddonRepository`: refresh manifest concorrenti limitati a 3 (Semaphore).
+- Coil: crossfade globale off, memory cache 15%, disk cache 128 MB, timeout Ktor 30/10/20 s.
+- Tema: `colorScheme`/token con `remember`; stati card style/profondità forniti una volta via CompositionLocal
+  (prima 2 `collectAsState` per ogni card).
+- Locale applicato una sola volta e solo se diverso; `AndroidDownloadStore` creato lazy (niente scan download
+  all'avvio); `ThemeSettingsStorage.initialize` non applica più la lingua prima di `super.onCreate`.
+- `NuvioApplication`/asset: icone, wordmark e splash Kestrel corallo+carbone generati da script.
+
+Build/APK:
+- Rimossi simboli nativi `debugSymbolLevel=FULL` dalla release; rimossa ABI `x86` dalle release; rimosso Gson e
+  allineate versioni OkHttp/annotation; mantenuti Guava (richiesto dagli AAR Media3 locali) e RecyclerView
+  (richiesto da `media3-ui PlayerView`); rimosso `largeHeap=true` (verificato con playback reale).
+- Baseline profile: corretto `TARGET_PACKAGE` (`app.kestrel.mobile.benchmark`) e fatto fallire il generatore su
+  journey rotte (`runJourney` rilancia). La rigenerazione completa del profilo e la riduzione delle regole R8
+  larghe restano interventi successivi tracciati in `AUDIT.md` (richiedono matrice di test playback/DRM su device).
+
+## Riproduzione
+
+```bash
+# fixture (host)
+python Docs/audit/fixture/server.py 8099
+
+# benchmark (PowerShell/Git Bash con adb in PATH)
+Docs/audit/fixture/bench.sh app.kestrel.mobile \
+  app.kestrel.mobile/com.nuvio.app.launcher.AppIconDefault kestrel-run
+
+# test unitari
+./gradlew :composeApp:testAndroidHostTest
+```

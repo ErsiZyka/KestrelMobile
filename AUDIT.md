@@ -157,3 +157,15 @@ Legenda: **P0** startup bloccato/ANR/OOM; **P1** jank o costo sostenuto su hot p
 5. **M5 — Test e benchmark**: test unitari, benchmark prima/dopo su emulatore (startup, PSS, CPU, janky frames, APK size), verifica E2E con addon locale + video di test (playback, tracce audio, sottotitoli, addon, navigazione, auth locale), aggiornamento `Docs/audit/` con risultati reali.
 
 Ogni milestone avrà commit separato sul branch `kestrel`.
+
+## 6. Risultati post-ottimizzazione (2026-12-15)
+
+Dettaglio completo in [`Docs/audit/BENCHMARKS.md`](Docs/audit/BENCHMARKS.md). Sintesi:
+
+- **Rebranding Kestrel (Android-only)**: `brand.properties` → `BrandConfig` generato, `applicationId` `app.kestrel.mobile` (debug `.debug`, benchmark `.benchmark`), deep link `kestrel://`, icone/wordmark/splash corallo+carbone, testi utente in 31 locale, onboarding locale senza backend, updater/community/servizi Nuvio disattivati di default, attribuzione GPL/Nuvio Mobile mantenuta. `iosApp/` non modificato (fuori scope).
+- **Player**: eliminata la lettura dello snapshot 250 ms dal root UI del player; effetto skip keyed sul secondo derivato; ticker Exo/mpv solo quando attivo; rimossi snapshot su `time-pos`; buffer Exo 15/45 s + cap 64 MB, cache mpv 48+16 MB; artwork now-playing condiviso; subtitle cache riusabile/parallela/limitata.
+- **Rete/cache/Coil/startup**: cache TTL 120 s dei cataloghi, refresh manifest limitato a 3 concorrenti, Coil senza crossfade globale con cache 15%/128 MB e timeout, stato card hoistato via CompositionLocal, locale applicato una sola volta, download store lazy.
+- **Build**: rimossi simboli nativi di debug dalla release, rimossa ABI `x86` dalle release (4→3 APK, −73,4 MB di artefatti totali), rimosso Gson, `largeHeap` rimosso e verificato con playback reale. Guava e RecyclerView sono stati mantenuti perché richiesti a runtime dagli AAR Media3 locali / `PlayerView` (verificato con test E2E: la loro rimozione causava `NoClassDefFoundError`).
+- **Risultati misurati**: APK release arm64 69,43 → **69,13 MB**; debug 253,51 → **253,15 MB**; PSS Home (post-GC) 81,3 → **78,2 MB**; cold start ~630 → ~563 ms (emulatore rumoroso, indicativo); richieste catalogo duplicate durante il flow 1 → **0**; test 2.938 con gli stessi 7 fallimenti pre-esistenti e nessuna nuova regressione.
+- **Verifica E2E**: addon Stremio locale, catalogo 60 film, dettagli, stream MP4 30 s, 2 tracce audio (selezione Italiano verificata), 2 sottotitoli embedded (Italiano selezionato e renderizzato), sottotitoli addon visibili, navigazione tab/player.
+- **Non eseguito / rimandato**: rigenerazione completa dei baseline profile e restringimento delle keep rule R8 larghe (rischio riflessione/JNI/DRM: serve matrice device più ampia); misura energetica reale e macrobenchmark su dispositivo fisico; ottimizzazione avvio dei 62 `initialize` dei repository e `VodCache` async (tracciati sopra).
