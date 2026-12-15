@@ -823,6 +823,8 @@ private fun LazyListScope.streamSection(
         item(key = "header_$sectionKey") {
             StreamSectionHeader(
                 addonName = group.addonName,
+                count = group.streams.size,
+                logo = if (showAddonLogo) group.streams.firstOrNull()?.addonLogo else null,
                 isLoading = group.isLoading,
                 fetchingText = fetchingText,
             )
@@ -853,7 +855,7 @@ private fun LazyListScope.streamSection(
                     stream = stream,
                 )
             },
-        ) { _, stream ->
+        ) { index, stream ->
             val isSelectable = stream.isSelectableForPlayback(debridEnabled)
             val isUnsupportedTorrentStream =
                 stream.needsLocalDebridResolve &&
@@ -862,6 +864,7 @@ private fun LazyListScope.streamSection(
             StreamCard(
                 stream = stream,
                 enabled = isSelectable || isUnsupportedTorrentStream,
+                outlined = isSelectable && sourceIndex == 0 && index == 0,
                 appendInstantServiceToDefaultName = appendInstantServiceToDefaultName,
                 showFileSizeBadges = showFileSizeBadges,
                 showAddonLogo = showAddonLogo,
@@ -917,23 +920,45 @@ private fun StreamSectionHeader(
     addonName: String,
     isLoading: Boolean,
     fetchingText: String,
+    count: Int? = null,
+    logo: String? = null,
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 4.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (!logo.isNullOrBlank()) {
+            AsyncImage(
+                model = logo,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp).clip(RoundedCornerShape(6.dp)),
+            )
+        }
         Text(
             text = addonName,
+            modifier = Modifier.weight(1f, fill = false),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
             ),
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.9f),
         )
+        if (count != null) {
+            Text(
+                text = count.toString(),
+                modifier = Modifier
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
         AnimatedVisibility(visible = isLoading, enter = fadeIn(), exit = fadeOut()) {
             Text(
                 text = fetchingText,
@@ -1136,7 +1161,9 @@ private fun EmptyStateBlock(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(32.dp),
+            .padding(vertical = 16.dp)
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -1144,7 +1171,7 @@ private fun EmptyStateBlock(
             imageVector = Icons.Rounded.SearchOff,
             contentDescription = null,
             modifier = Modifier.size(48.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+            tint = MaterialTheme.colorScheme.primary,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -1158,7 +1185,7 @@ private fun EmptyStateBlock(
         Text(
             text = message,
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
     }

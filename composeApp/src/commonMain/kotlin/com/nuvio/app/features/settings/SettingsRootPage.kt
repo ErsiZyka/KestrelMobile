@@ -1,5 +1,6 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.isIos
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.People
@@ -49,6 +50,16 @@ internal fun LazyListScope.settingsRootContent(
                         }
                     }
                     SettingsCategory.Look -> {
+                        if (!isIos) {
+                            SettingsNavigationRow(
+                                title = stringResource(Res.string.settings_customize_home),
+                                description = stringResource(Res.string.settings_customize_home_description),
+                                icon = SettingsPage.Homescreen.icon,
+                                isTablet = isTablet,
+                                onClick = { onPageClick(SettingsPage.Homescreen) },
+                            )
+                            SettingsGroupDivider(isTablet = isTablet)
+                        }
                         SettingsPageRow(
                             page = SettingsPage.Appearance,
                             description = Res.string.settings_appearance_description,

@@ -488,10 +488,11 @@ internal fun settingsSearchEntries(
             description = stringResource(Res.string.settings_content_discovery_plugins_description),
         )
     }
-    addPage(
-        page = SettingsPage.Homescreen,
+    add(
+        target = SettingsSearchTarget.Page(SettingsPage.Homescreen),
         key = "home-layout",
-        title = homeLayoutPage,
+        page = homeLayoutPage,
+        title = if (isIos) homeLayoutPage else stringResource(Res.string.settings_customize_home),
         description = stringResource(Res.string.settings_content_discovery_homescreen_description),
     )
     addPage(
@@ -1165,12 +1166,12 @@ private fun SettingsSearchField(
         onValueChange = onQueryChange,
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
-        shape = RoundedCornerShape(NuvioTokens.Radius.xl),
+        shape = if (isIos) RoundedCornerShape(NuvioTokens.Radius.xl) else tokens.shapes.card,
         leadingIcon = {
             Icon(
                 imageVector = Icons.Rounded.Search,
                 contentDescription = null,
-                tint = tokens.colors.textMuted,
+                tint = if (isIos) tokens.colors.textMuted else tokens.colors.accent,
             )
         },
         trailingIcon = if (query.isNotBlank()) {
@@ -1196,7 +1197,7 @@ private fun SettingsSearchField(
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = tokens.colors.textPrimary),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = tokens.colors.borderFocus,
-            unfocusedBorderColor = tokens.colors.borderDefault,
+            unfocusedBorderColor = if (isIos) tokens.colors.borderDefault else tokens.colors.borderSubtle,
             focusedContainerColor = tokens.colors.surfaceCard,
             unfocusedContainerColor = tokens.colors.surfaceCard,
             cursorColor = tokens.colors.accent,

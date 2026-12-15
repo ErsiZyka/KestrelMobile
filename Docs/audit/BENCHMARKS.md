@@ -124,3 +124,13 @@ p50 ~27 ms su entrambi), quindi i frame janky non sono un confronto valido. Nel 
 CPU app durante il flow **3.410 ms vs 4.580 ms** baseline, PSS Home **79,9 vs 80,3 MB**, richieste catalogo
 **0 vs 1**. Il design non aggiunge dipendenze né blur/haze di default; le animazioni sono solo
 `graphicsLayer`/`animateFloatAsState` e l'analisi saliency è stata rimossa.
+
+
+## Home customization, Settings, Details & Sources (kestrel.4)
+
+- Aggiunta una nuova code path di test per i conteggi dei filtri sorgenti (Player/Streams).
+- Suite completa: **2.939 test, stessi 7 fallimenti pre-esistenti, 0 nuove regressioni**.
+- Test mirati Astra: Settings/Theme/HomeCatalog (32 test), Streams/Details/Player/Settings/HomeHero (270 test in 38 suite) verdi.
+- Verifica visuale emulata: Customize Home (hero + Settings), Settings root, Details, Streams con fixture a 1 provider
+  (conteggi "All 1" / "Kestrel Local Test 1", header gruppo con count, prima sorgente evidenziata, Play corallo).
+- Nessuna nuova dipendenza; solo UI/Compose e 2 stringhe (EN/IT) aggiunte.

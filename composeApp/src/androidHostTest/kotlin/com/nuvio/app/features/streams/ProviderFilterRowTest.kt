@@ -68,6 +68,7 @@ class ProviderFilterRowTest {
         compose.onNodeWithText("Ready").assertIsDisplayed()
         compose.onNodeWithText("Empty").assertDoesNotExist()
         compose.onNodeWithText("Failed").assertDoesNotExist()
+        compose.onNodeWithText("0").assertIsDisplayed()
         compose.onNodeWithText("Pending").performClick()
         compose.runOnIdle {
             assertEquals("pending", state.value.selectedFilter)
@@ -76,6 +77,7 @@ class ProviderFilterRowTest {
                 isAnyLoading = false,
             )
         }
+        compose.onNodeWithText("2").assertIsDisplayed()
         compose.onNodeWithText("Pending").assertIsDisplayed()
         compose.runOnIdle {
             assertEquals("pending", state.value.selectedFilter)

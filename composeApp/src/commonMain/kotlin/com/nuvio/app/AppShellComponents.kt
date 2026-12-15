@@ -119,6 +119,7 @@ internal fun AppTabHost(
                         modifier = Modifier.fillMaxSize(),
                         animateCollectionGifs = state.animateHomeCollectionGifs,
                         scrollToTopRequests = requests.homeScrollToTopRequests,
+                        onCustomizeHome = if (isIos) null else actions.onHomescreenSettingsClick,
                         onCatalogClick = actions.onCatalogClick,
                         onPosterClick = actions.onPosterClick,
                         onPosterLongClick = actions.onPosterLongClick,

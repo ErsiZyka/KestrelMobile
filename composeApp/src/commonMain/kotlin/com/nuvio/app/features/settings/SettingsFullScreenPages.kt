@@ -1,6 +1,8 @@
 package com.nuvio.app.features.settings
 
 import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.isIos
+import nuvio.composeapp.generated.resources.settings_customize_home
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,20 +39,25 @@ fun HomescreenSettingsScreen(
     onBack: () -> Unit,
 ) {
     SyncHomeCatalogSettings()
+    val addonsUiState by AddonRepository.uiState.collectAsStateWithLifecycle()
     val homescreenSettingsUiState by HomeCatalogSettingsRepository.uiState.collectAsStateWithLifecycle()
 
     NuvioScreen(
         modifier = Modifier.fillMaxSize(),
+        onReorder = if (isIos) null else ::moveSettingsListRow,
     ) {
         stickyHeader {
             NuvioScreenHeader(
-                title = stringResource(Res.string.compose_settings_page_homescreen),
+                title = stringResource(if (isIos) Res.string.compose_settings_page_homescreen else Res.string.settings_customize_home),
                 onBack = onBack,
             )
         }
         homescreenSettingsContent(
             isTablet = false,
             heroEnabled = homescreenSettingsUiState.heroEnabled,
+            followAddonsOrder = homescreenSettingsUiState.followAddonsOrder,
+            isCatalogLoading = addonsUiState.addons.hasPendingEnabledManifests(),
+            catalogErrorMessage = addonsUiState.addons.firstEnabledManifestError(),
             showCatalogType = homescreenSettingsUiState.showCatalogType,
             hideUnreleasedContent = homescreenSettingsUiState.hideUnreleasedContent,
             items = homescreenSettingsUiState.items,

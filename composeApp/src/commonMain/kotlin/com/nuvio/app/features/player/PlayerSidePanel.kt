@@ -214,7 +214,7 @@ internal fun PlayerProviderFilterRow(
         isRefreshing = streamsUiState.isAnyLoading || streamsUiState.groups.any { it.isLoading },
         modifier = modifier,
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-        spacing = 16.dp,
+        spacing = 8.dp,
         refreshChip = { isLoading, onClick ->
             val rotation = rememberRefreshRotation(isLoading)
             AddonFilterChip(
@@ -229,6 +229,7 @@ internal fun PlayerProviderFilterRow(
         AddonFilterChip(
             label = group?.addonName ?: stringResource(Res.string.collections_tab_all),
             isSelected = isSelected,
+            count = group?.streams?.size ?: streamsUiState.groups.sumOf { it.streams.size },
             isLoading = group?.isLoading == true,
             hasError = group?.error != null,
             onClick = onClick,
@@ -243,6 +244,7 @@ private fun AddonFilterChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isLoading: Boolean = false,
+    count: Int? = null,
     hasError: Boolean = false,
     icon: ImageVector? = null,
     iconModifier: Modifier = Modifier,
@@ -279,14 +281,22 @@ private fun AddonFilterChip(
                 modifier = Modifier.size(20.dp).then(iconModifier),
             )
         } else {
-            Text(
-                text = label,
-                modifier = Modifier.shimmer(isLoading),
-                color = contentColor,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 1,
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = label,
+                    modifier = Modifier.shimmer(isLoading),
+                    color = contentColor,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1,
+                )
+                if (count != null) {
+                    Text(text = count.toString(), color = contentColor, style = MaterialTheme.typography.labelSmall)
+                }
+            }
         }
     }
 }

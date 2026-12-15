@@ -246,9 +246,9 @@ fun DetailHero(
                                         0.00f to Color.Transparent,
                                         0.16f to bottomGradientColor.copy(alpha = 0.04f),
                                         0.32f to bottomGradientColor.copy(alpha = 0.14f),
-                                        0.50f to bottomGradientColor.copy(alpha = 0.34f),
-                                        0.68f to bottomGradientColor.copy(alpha = 0.62f),
-                                        0.84f to bottomGradientColor.copy(alpha = 0.84f),
+                                        0.50f to bottomGradientColor.copy(alpha = 0.42f),
+                                        0.68f to bottomGradientColor.copy(alpha = 0.72f),
+                                        0.84f to bottomGradientColor.copy(alpha = 0.92f),
                                         1.00f to bottomGradientColor,
                                     ),
                                 ),
@@ -260,7 +260,7 @@ fun DetailHero(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = if (isTablet) 32.dp else 20.dp)
-                        .padding(bottom = 10.dp),
+                        .padding(bottom = 16.dp),
                     horizontalAlignment = Alignment.Start,
                 ) {
                     if (logoUrl != null && !logoLoadError) {
@@ -283,7 +283,7 @@ fun DetailHero(
                                 if (isTablet) {
                                     MaterialTheme.typography.displaySmall
                                 } else {
-                                    MaterialTheme.typography.displayLarge
+                                    MaterialTheme.typography.displayLarge.copy(fontSize = 32.sp, lineHeight = 36.sp)
                                 }
                             ).copy(
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
@@ -300,8 +300,8 @@ fun DetailHero(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = meta.genres.take(3).joinToString(" \u2022 "),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.82f),
                             textAlign = TextAlign.Start,
                         )
                     }
@@ -313,7 +313,7 @@ fun DetailHero(
 
 private fun detailHeroHeight(maxWidth: Dp, isTablet: Boolean): Dp =
     if (!isTablet) {
-        (maxWidth * 1.33f).coerceIn(420.dp, 760.dp)
+        (maxWidth * 1.22f).coerceIn(390.dp, 680.dp)
     } else {
         (maxWidth * 0.42f).coerceIn(300.dp, 420.dp)
     }

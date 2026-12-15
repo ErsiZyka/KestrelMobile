@@ -26,7 +26,7 @@ profile/data, PSS after explicit GC. Full method, raw runs and limits in
 | Home PSS after GC | 81.3 MB | **78.2 MB** | **−3.1 MB (−3.8%)** |
 | Cold start median (emulator, noisy) | ~630 ms | **~563 ms** | ~−10% |
 | Duplicate catalog requests in scripted flow | 1 | **0** | **−100%** |
-| Unit tests (`testAndroidHostTest`) | 2,938 / 7 pre-existing failures | 2,938 / same 7 | **0 new regressions** |
+| Unit tests (`testAndroidHostTest`) | 2,938 / 7 pre-existing failures | 2,939 / same 7 | **0 new regressions** (1 test added) |
 
 ### Hot-path optimizations (code-level before → after)
 
@@ -122,7 +122,27 @@ profile/data, PSS after explicit GC. Full method, raw runs and limits in
 
 Screenshots: [`home`](Docs/audit/screenshots/kestrel_cinematic_home_release.png),
 [`details`](Docs/audit/screenshots/kestrel_cinematic_details.png),
+[`streams`](Docs/audit/screenshots/kestrel_cinematic_streams.png),
+[`Customize Home`](Docs/audit/screenshots/kestrel_customize_home.png),
+[`Settings`](Docs/audit/screenshots/kestrel_profile_settings_entry.png),
 [`auth`](Docs/audit/screenshots/kestrel_cinematic_auth.png).
+
+### Home customization, Settings & Sources (kestrel.4)
+
+- **Customize Home**: a tune button in the hero (and a prominent "Customize Home" entry in Settings) opens
+  a combined cinematic editor: hero on/off, catalog type suffix, hide unreleased, hero catalog picker (max 2),
+  show/hide and reorder catalogs/collections with drag handles, tap-to-rename custom titles, follow addons
+  order and reset to defaults. All existing persistence/sync is preserved.
+- **Settings redesign**: shared settings primitives restyled to charcoal grouped panels with coral icon tiles,
+  inset dividers, stronger section labels and a cleaner search/header — every settings page inherits it.
+- **Movie details redesign**: shorter cinematic hero, theme-accented coral Play/Resume CTA, grouped meta chips,
+  cleaner section headers, cast spacing, season/episode surfaces and related rails.
+- **Sources organization**: stream filter chips now show live counts (also in the player), provider/group headers
+  show logo + count, the first playable row of each group gets a subtle accent outline (not a quality score),
+  and stream cards use opaque themed surfaces with clearer descriptions and cached-service labels. Existing
+  ordering, filtering, autoplay, long-press/download/server actions and player scroll-to-current are unchanged.
+- UI implementation and review by GPT-6.3 Astra low thinking: [`astra-home-settings.md`](Docs/audit/astra-home-settings.md),
+  [`astra-details-streams.md`](Docs/audit/astra-details-streams.md).
 
 ## Build (Android)
 

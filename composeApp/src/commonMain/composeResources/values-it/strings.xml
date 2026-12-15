@@ -229,6 +229,9 @@
   <string name="compose_settings_page_appearance">Aspetto</string>
   <string name="compose_settings_page_content_discovery">Contenuti e Scoperta</string>
   <string name="compose_settings_page_continue_watching">Continua a guardare</string>
+  <string name="settings_customize_home">Personalizza Home</string>
+  <string name="settings_customize_home_description">Scegli le fonti in primo piano e quali righe mostrare e in che ordine.</string>
+  <string name="settings_customize_home_hint">Usa gli interruttori per mostrare le righe. Trascina le maniglie per riordinarle o tocca un catalogo per rinominarlo.</string>
   <string name="compose_settings_page_homescreen">Home</string>
   <string name="compose_settings_page_integrations">Integrazioni</string>
   <string name="compose_settings_page_mdblist_ratings">Valutazioni MDBList</string>

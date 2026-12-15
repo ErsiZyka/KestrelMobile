@@ -79,9 +79,9 @@ fun DetailActionButtons(
     onPlayLongClick: (() -> Unit)? = null,
 ) {
     val playPainter = appIconPainter(AppIconResource.PlayerPlay)
-    val buttonHeight = if (isTablet) 56.dp else 52.dp
+    val buttonHeight = if (isTablet) 56.dp else 48.dp
     val iconButtonSize = buttonHeight
-    val playShape = RoundedCornerShape(8.dp)
+    val playShape = RoundedCornerShape(12.dp)
     val hapticFeedback = LocalHapticFeedback.current
     var actionsExpanded by remember { mutableStateOf(false) }
     val menuProgress by animateFloatAsState(
@@ -109,8 +109,8 @@ fun DetailActionButtons(
                     .weight(1f)
                     .height(buttonHeight),
                 shape = playShape,
-                color = if (playEnabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (playEnabled) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                color = if (playEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = if (playEnabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
             ) {
                 Row(
                     modifier = Modifier
@@ -130,7 +130,7 @@ fun DetailActionButtons(
                     Icon(
                         painter = playPainter,
                         contentDescription = null,
-                        modifier = Modifier.size(if (isTablet) 20.dp else 18.dp),
+                        modifier = Modifier.size(if (isTablet) 22.dp else 20.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -204,7 +204,7 @@ fun DetailActionButtons(
             if (hasSecondaryActions) {
                 Surface(
                     modifier = Modifier.size(iconButtonSize),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = if (actionsExpanded) {
                         MaterialTheme.colorScheme.onBackground
                     } else {
@@ -312,7 +312,7 @@ private fun DetailIconAction(
             scaleX = 0.86f + (0.14f * progress)
             scaleY = 0.86f + (0.14f * progress)
         },
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(12.dp),
         color = if (active) {
             MaterialTheme.colorScheme.onBackground
         } else {

@@ -21,7 +21,7 @@ fun DetailSection(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (showHeader) {
             DetailSectionTitle(title = title)
@@ -38,12 +38,12 @@ fun DetailSectionTitle(
 ) {
     val titleModifier = if (fullWidth) modifier.fillMaxWidth() else modifier
     BoxWithConstraints(modifier = titleModifier) {
-        val titleSize = if (maxWidth >= 720.dp) 22.sp else 20.sp
+        val titleSize = if (maxWidth >= 720.dp) 22.sp else 18.sp
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge.copy(
                 fontSize = titleSize,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
             ),
             color = MaterialTheme.colorScheme.onBackground,
         )

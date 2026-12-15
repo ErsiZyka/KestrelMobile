@@ -68,17 +68,17 @@ fun PlayerSourcesPanel(
                 )
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(8.dp))
 
             Text(
                 text = contentLabel,
                 color = tokens.colors.textSecondary,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(8.dp))
 
             PlayerProviderFilterRow(
                 streamsUiState = streamsUiState,
@@ -86,7 +86,7 @@ fun PlayerSourcesPanel(
                 onRefresh = onReload,
             )
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(8.dp))
 
             PlayerStreamList(
                 streamsUiState = streamsUiState,

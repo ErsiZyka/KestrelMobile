@@ -1,5 +1,11 @@
 package com.nuvio.app.features.settings
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.nuvio.app.isIos
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -86,7 +92,7 @@ private fun SettingsCard(
     val tokens = MaterialTheme.nuvio
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = tokens.colors.surface,
+        color = if (isIos) tokens.colors.surface else tokens.colors.surfaceCard,
         shape = tokens.shapes.card,
         border = BorderStroke(
             tokens.borders.hairline,
@@ -120,7 +126,7 @@ internal fun Modifier.settingsCardSegment(
     val tokens = MaterialTheme.nuvio
     val gap = LocalNuvioListItemSpacing.current ?: tokens.spacing.listGap
     val radius = NuvioTokens.Radius.card
-    val surfaceColor = tokens.colors.surface
+    val surfaceColor = if (isIos) tokens.colors.surface else tokens.colors.surfaceCard
     val borderColor = tokens.colors.borderSubtle
     val borderWidth = tokens.borders.hairline
     val roundTop = isFirst || isLifted
@@ -173,7 +179,11 @@ internal fun Modifier.settingsCardSegment(
 internal fun SettingsGroupDivider(isTablet: Boolean) {
     val tokens = MaterialTheme.nuvio
     HorizontalDivider(
-        modifier = Modifier.padding(start = if (isTablet) NuvioTokens.Space.s80 - NuvioTokens.Space.s2 else NuvioTokens.Space.s64 + NuvioTokens.Space.s2),
+        modifier = if (isIos) {
+            Modifier.padding(start = if (isTablet) 78.dp else 66.dp)
+        } else {
+            Modifier.padding(horizontal = if (isTablet) 20.dp else 16.dp)
+        },
         thickness = tokens.borders.hairline,
         color = tokens.colors.borderSubtle,
     )
@@ -203,11 +213,11 @@ internal fun TabletPageHeader(
                 NuvioBackButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(36.dp),
+                        .size(if (isIos) 36.dp else 48.dp),
                     shape = tokens.shapes.compactCard,
                     containerColor = tokens.colors.surface,
                     contentColor = tokens.colors.textPrimary,
-                    buttonSize = NuvioTokens.Space.s36,
+                    buttonSize = if (isIos) NuvioTokens.Space.s36 else 48.dp,
                     iconSize = tokens.icons.md,
                 )
             }
@@ -286,7 +296,17 @@ internal fun SettingsSection(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            NuvioSectionLabel(text = title)
+            if (isIos) {
+                NuvioSectionLabel(text = title)
+            } else {
+                Text(
+                    text = title,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = tokens.colors.accent,
+                )
+            }
             Row(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
@@ -296,6 +316,12 @@ internal fun SettingsSection(
         Spacer(modifier = Modifier.height(if (isTablet) tokens.spacing.listGap else NuvioTokens.Space.s10))
         content()
     }
+}
+
+private fun settingsRowVerticalPadding(isTablet: Boolean): Dp = when {
+    isIos && isTablet -> 16.dp
+    isIos || isTablet -> 14.dp
+    else -> 10.dp
 }
 
 @Composable
@@ -311,13 +337,14 @@ internal fun SettingsNavigationRow(
 ) {
     val tokens = MaterialTheme.nuvio
     val iconSize = if (isTablet) 42.dp else 36.dp
-    val verticalPadding = if (isTablet) 16.dp else 14.dp
+    val verticalPadding = settingsRowVerticalPadding(isTablet)
     val horizontalPadding = if (isTablet) 20.dp else 16.dp
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onClick)
+            .heightIn(min = if (isIos) Dp.Unspecified else 48.dp)
             .padding(horizontal = horizontalPadding, vertical = verticalPadding)
             .alpha(if (enabled) NuvioTokens.Opacity.visible else tokens.opacity.medium),
         horizontalArrangement = Arrangement.Start,
@@ -364,7 +391,7 @@ internal fun SettingsNavigationRow(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
                     color = tokens.colors.textPrimary,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = if (isIos) FontWeight.Medium else FontWeight.SemiBold,
                 )
                 if (!description.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
@@ -372,7 +399,7 @@ internal fun SettingsNavigationRow(
                         text = description,
                         style = MaterialTheme.typography.bodyMedium,
                         color = tokens.colors.textMuted,
-                        modifier = Modifier.alpha(0.92f),
+                        modifier = if (isIos) Modifier.alpha(0.92f) else Modifier,
                     )
                 }
             }
@@ -392,7 +419,7 @@ internal fun SettingsSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
-    val verticalPadding = if (isTablet) 16.dp else 14.dp
+    val verticalPadding = settingsRowVerticalPadding(isTablet)
 
     Row(
         modifier = Modifier
@@ -414,7 +441,7 @@ internal fun SettingsSwitchRow(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
                 color = tokens.colors.textPrimary,
-                fontWeight = FontWeight.Medium,
+                fontWeight = if (isIos) FontWeight.Medium else FontWeight.SemiBold,
             )
             if (!description.isNullOrBlank()) {
                 Text(
@@ -463,7 +490,7 @@ internal fun SettingsChipRow(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
                 color = tokens.colors.textPrimary,
-                fontWeight = FontWeight.Medium,
+                fontWeight = if (isIos) FontWeight.Medium else FontWeight.SemiBold,
             )
             Text(
                 text = description,
@@ -499,12 +526,16 @@ internal fun HomescreenCatalogRow(
 ) {
     val tokens = MaterialTheme.nuvio
     val horizontalPadding = if (isTablet) 20.dp else 16.dp
-    val verticalPadding = if (isTablet) 18.dp else 16.dp
+    val verticalPadding = if (!isIos) 12.dp else if (isTablet) 18.dp else 16.dp
+    val editLabel = stringResource(Res.string.settings_homescreen_display_name)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onExpandedChange(!expanded) }
+            .then(
+                if (!isIos && item.isCollection) Modifier
+                else Modifier.clickable(onClickLabel = if (isIos) null else editLabel) { onExpandedChange(!expanded) },
+            )
             .padding(horizontal = horizontalPadding, vertical = verticalPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -520,14 +551,25 @@ internal fun HomescreenCatalogRow(
                     .then(if (isTablet) Modifier.widthIn(max = 560.dp) else Modifier),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(
-                    text = item.displayTitle,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = tokens.colors.textPrimary,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = item.displayTitle,
+                        modifier = Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = tokens.colors.textPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!isIos && !item.isCollection) {
+                        Icon(
+                            Icons.Rounded.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.padding(start = 6.dp).size(16.dp),
+                            tint = if (expanded) tokens.colors.accent else tokens.colors.textMuted,
+                        )
+                    }
+                }
                 Text(
                     text = if (item.isCollection) {
                         stringResource(Res.string.settings_homescreen_collection_with_addon, item.addonName)
@@ -571,6 +613,7 @@ internal fun HomescreenCatalogRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Switch(
+                    modifier = if (isIos) Modifier else Modifier.semantics { contentDescription = item.displayTitle },
                     checked = item.enabled,
                     onCheckedChange = onEnabledChange,
                     colors = SwitchDefaults.colors(

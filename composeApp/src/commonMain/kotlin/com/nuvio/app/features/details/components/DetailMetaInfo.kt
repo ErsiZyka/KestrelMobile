@@ -102,24 +102,15 @@ fun DetailMetaInfo(
             ratingState.isAvailable
         if (hasMetaRow) {
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                releaseLine?.let { line ->
-                    Text(
-                        text = line,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                runtimeText?.let { rt ->
-                    Text(
-                        text = rt,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontWeight = FontWeight.Bold,
+                if (releaseLine != null || runtimeText != null) {
+                    DetailHeroMetaBadge(
+                        text = releaseLine ?: runtimeText.orEmpty(),
+                        secondaryText = runtimeText.takeIf { releaseLine != null },
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                     )
                 }
                 ageBadge?.let { badge ->
@@ -221,7 +212,7 @@ internal fun RatingsRow(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         orderedRatings.forEach { (visuals, rating) ->
             val ratingTextStyle = MaterialTheme.typography.titleSmall.copy(
@@ -299,9 +290,10 @@ internal fun DetailHeroMetaBadge(
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     secondaryText: String? = null,
 ) {
-    val borderColor = contentColor.copy(alpha = 0.55f)
+    val borderColor = contentColor.copy(alpha = 0.22f)
     Row(
         modifier = Modifier
+            .background(MaterialTheme.colorScheme.surfaceVariant, MetaBadgeShape)
             .border(BorderStroke(1.dp, borderColor), MetaBadgeShape)
             .padding(MetaBadgePadding),
         verticalAlignment = Alignment.CenterVertically,

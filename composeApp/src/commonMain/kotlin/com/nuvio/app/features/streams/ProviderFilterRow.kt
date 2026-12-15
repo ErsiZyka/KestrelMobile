@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -65,6 +65,7 @@ internal fun ProviderFilterRow(
     filterChip: @Composable (AddonStreamGroup?, Boolean, () -> Unit) -> Unit = { group, isSelected, onClick ->
         FilterChip(
             label = group?.addonName ?: stringResource(Res.string.collections_tab_all),
+            count = group?.streams?.size ?: groups.sumOf { it.streams.size },
             isSelected = isSelected,
             onClick = onClick,
         )
@@ -139,6 +140,7 @@ private fun RefreshChip(
 @Composable
 private fun FilterChip(
     label: String? = null,
+    count: Int? = null,
     icon: ImageVector? = null,
     contentDescription: String? = null,
     iconModifier: Modifier = Modifier,
@@ -176,8 +178,8 @@ private fun FilterChip(
                 scaleX = scale
                 scaleY = scale
             }
-            .height(36.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .heightIn(min = 40.dp)
+            .clip(RoundedCornerShape(20.dp))
             .background(containerColor)
             .clickable(
                 interactionSource = interactionSource,
@@ -203,13 +205,20 @@ private fun FilterChip(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium.copy(
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                         letterSpacing = 0.1.sp,
                     ),
                     color = contentColor,
                     maxLines = 1,
                 )
+                if (count != null) {
+                    Text(
+                        text = count.toString(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = contentColor.copy(alpha = 0.84f),
+                    )
+                }
             }
         }
     }

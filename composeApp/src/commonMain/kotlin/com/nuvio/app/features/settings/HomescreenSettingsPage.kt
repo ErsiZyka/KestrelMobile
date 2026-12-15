@@ -1,5 +1,7 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.isIos
+import nuvio.composeapp.generated.resources.settings_customize_home_hint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -78,9 +79,13 @@ internal fun LazyListScope.homescreenSettingsContent(
     heroEnabled: Boolean,
     showCatalogType: Boolean,
     hideUnreleasedContent: Boolean,
+    followAddonsOrder: Boolean,
+    isCatalogLoading: Boolean,
+    catalogErrorMessage: String?,
     items: List<HomeCatalogSettingsItem>,
 ) {
     val selectedHeroSourceCount = items.count { it.heroSourceEnabled }
+    if (!isIos) homescreenSummary(isTablet, items)
     item {
         SettingsSection(
             title = stringResource(Res.string.settings_homescreen_section_hero),
@@ -116,7 +121,7 @@ internal fun LazyListScope.homescreenSettingsContent(
     item {
         val catalogOnlyItems = items.filter { !it.isCollection }
         if (heroEnabled && catalogOnlyItems.isNotEmpty()) {
-            var heroSourcesExpanded by remember { mutableStateOf(false) }
+            var heroSourcesExpanded by rememberSaveable { mutableStateOf(false) }
             SettingsSection(
                 title = stringResource(Res.string.settings_homescreen_section_hero_sources),
                 isTablet = isTablet,
@@ -131,15 +136,19 @@ internal fun LazyListScope.homescreenSettingsContent(
             }
         }
     }
+    if (!isIos) {
+        catalogsSettingsContent(
+            isTablet = isTablet,
+            followAddonsOrder = followAddonsOrder,
+            items = items,
+            isCatalogLoading = isCatalogLoading,
+            catalogErrorMessage = catalogErrorMessage,
+            showSummary = false,
+        )
+    }
 }
 
-internal fun LazyListScope.catalogsSettingsContent(
-    isTablet: Boolean,
-    followAddonsOrder: Boolean,
-    items: List<HomeCatalogSettingsItem>,
-    isCatalogLoading: Boolean,
-    catalogErrorMessage: String?,
-) {
+private fun LazyListScope.homescreenSummary(isTablet: Boolean, items: List<HomeCatalogSettingsItem>) {
     item {
         HomescreenSummaryCard(
             isTablet = isTablet,
@@ -148,6 +157,17 @@ internal fun LazyListScope.catalogsSettingsContent(
             selectedHeroSourceCount = items.count { it.heroSourceEnabled },
         )
     }
+}
+
+internal fun LazyListScope.catalogsSettingsContent(
+    isTablet: Boolean,
+    followAddonsOrder: Boolean,
+    items: List<HomeCatalogSettingsItem>,
+    isCatalogLoading: Boolean,
+    catalogErrorMessage: String?,
+    showSummary: Boolean = true,
+) {
+    if (showSummary) homescreenSummary(isTablet, items)
     if (isCatalogLoading && items.isEmpty()) {
         item {
             Box(
@@ -232,8 +252,8 @@ private fun HeroSourcesDropdown(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
-                .clickable { onExpandedChange(!expanded) },
+                .clickable { onExpandedChange(!expanded) }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(
@@ -247,8 +267,8 @@ private fun HeroSourcesDropdown(
                         HomeCatalogSettingsRepository.HERO_SOURCE_SELECTION_LIMIT,
                     ),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium,
+                    color = if (isIos) MaterialTheme.colorScheme.onSurface else MaterialTheme.nuvio.colors.accent,
+                    fontWeight = if (isIos) FontWeight.Medium else FontWeight.SemiBold,
                 )
                 Text(
                     text = items.filter { it.heroSourceEnabled }
@@ -326,7 +346,7 @@ private fun HomescreenSummaryCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = stringResource(Res.string.settings_homescreen_summary_hint),
+                text = stringResource(if (isIos) Res.string.settings_homescreen_summary_hint else Res.string.settings_customize_home_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

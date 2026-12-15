@@ -1,0 +1,11 @@
+# Kestrel Android — details and sources
+
+The supplied movie capture placed the actions low on screen. The mobile hero is shorter, with a stronger lower fade, compact title and a theme-accented Play/Resume button. Release/runtime share a chip; details use a grouped panel. Section titles, cast spacing, selected seasons and episode surfaces were refined. The related rail already uses Home cards and keeps poster preferences.
+
+Sources already grouped by addon and source. Kept that order, render keys, filtering, autoplay and player scroll-to-current. All and provider chips now show live counts, including in the player. Group headers show counts and optional artwork. An outline marks each group's first row when playable, not a quality ranking. Cards use opaque themed surfaces without shadows, clearer descriptions and cached-service labels, and updated skeletons. Empty and failure messages retain localized reasons. Quality and seeders depend on supplied descriptions/badges; no inferred values or new sorting. Existing actions, long presses, playback, downloads, servers, badge settings and navigation remain wired as before.
+
+**Changed Kotlin files** (under `composeApp/src/commonMain/kotlin/com/nuvio/app/features`): `details/MetaDetailsScreen.kt`; `details/components/Detail{ActionButtons,AdditionalInfoSection,CastSection,Hero,MetaInfo,Section,SeriesContent}.kt`; `streams/{ProviderFilterRow,StreamCard,StreamsScreen}.kt`; `player/{PlayerSidePanel,PlayerSourcesPanel}.kt`. Android host `streams/ProviderFilterRowTest.kt` now checks pending and updated totals in both contexts. Prior Home/Settings edits untouched.
+
+**Validation:** `./gradlew.bat :androidApp:assembleFullDebug` passed. `./gradlew.bat :composeApp:testAndroidHostTest` filtered to streams, details, SettingsPagesTest, HomeHeroPagerTest, ThemeAccessTest, PlayerCurrentStreamTest and PlayerSourceFallback*Test passed: 270 tests in 38 suites, no failures or skips. `git diff --check` passed; nothing staged.
+
+**Remaining checks:** No post-change device captures or frame timings. Check bright artwork, large fonts, long localized labels, TalkBack, tablet and landscape player on device. No iosApp files touched; common Compose components may also render on other targets.

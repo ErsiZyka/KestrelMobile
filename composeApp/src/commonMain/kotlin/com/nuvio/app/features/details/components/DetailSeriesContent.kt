@@ -530,9 +530,9 @@ private fun SeasonTextChipScrollRow(
                     .clip(RoundedCornerShape(sizing.seasonChipRadius))
                     .background(
                         if (isSelected) {
-                            backdropControlColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                            MaterialTheme.colorScheme.primary
                         } else {
-                            Color.Transparent
+                            backdropControlColor(MaterialTheme.colorScheme.surfaceVariant)
                         },
                     )
                     .combinedClickable(
@@ -552,7 +552,7 @@ private fun SeasonTextChipScrollRow(
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                     ),
                     color = if (isSelected) {
-                        MaterialTheme.colorScheme.onBackground
+                        MaterialTheme.colorScheme.onPrimary
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
@@ -824,7 +824,7 @@ private fun EpisodeHorizontalCard(
             .width(metrics.cardWidth)
             .height(metrics.cardHeight)
             .clip(cardShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            .background(MaterialTheme.colorScheme.surface)
             .nuvioCardDepth(
                 shape = cardShape,
                 surface = NuvioCardDepthSurface.EpisodeCards,
@@ -1211,7 +1211,7 @@ private fun EpisodeListCard(
             .fillMaxWidth()
             .height(sizing.cardHeight)
             .clip(cardShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            .background(MaterialTheme.colorScheme.surface)
             .border(
                 width = 1.dp,
                 color = Color.White.copy(alpha = 0.1f),
@@ -1326,7 +1326,7 @@ private fun EpisodeListCard(
                                     fontSize = sizing.metaTextSize,
                                     fontWeight = FontWeight.Medium,
                                 ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -1467,7 +1467,7 @@ private fun seriesContentSizing(maxWidthDp: Float): SeriesContentSizing =
         maxWidthDp >= 768f -> SeriesContentSizing(
             seasonHeaderSize = 24.sp,
             seasonToggleTextSize = 14.sp,
-            seasonChipGap = 16.dp,
+            seasonChipGap = 8.dp,
             seasonChipRadius = 12.dp,
             seasonChipHorizontalPadding = 16.dp,
             seasonChipVerticalPadding = 12.dp,
@@ -1477,7 +1477,7 @@ private fun seriesContentSizing(maxWidthDp: Float): SeriesContentSizing =
             seasonPosterRadius = 12.dp,
             cardHeight = 160.dp,
             imageWidth = 160.dp,
-            cardGap = 16.dp,
+            cardGap = 10.dp,
             contentHorizontalPadding = 16.dp,
             contentVerticalPadding = 14.dp,
             contentSpacing = 6.dp,
@@ -1496,7 +1496,7 @@ private fun seriesContentSizing(maxWidthDp: Float): SeriesContentSizing =
         else -> SeriesContentSizing(
             seasonHeaderSize = 18.sp,
             seasonToggleTextSize = 12.sp,
-            seasonChipGap = 16.dp,
+            seasonChipGap = 8.dp,
             seasonChipRadius = 12.dp,
             seasonChipHorizontalPadding = 16.dp,
             seasonChipVerticalPadding = 12.dp,
@@ -1506,7 +1506,7 @@ private fun seriesContentSizing(maxWidthDp: Float): SeriesContentSizing =
             seasonPosterRadius = 8.dp,
             cardHeight = 120.dp,
             imageWidth = 120.dp,
-            cardGap = 16.dp,
+            cardGap = 10.dp,
             contentHorizontalPadding = 12.dp,
             contentVerticalPadding = 12.dp,
             contentSpacing = 4.dp,

@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.nuvio.app.core.ui.NuvioTheme
+import com.nuvio.app.features.home.HomeCatalogSettingsItem
 import com.nuvio.app.features.player.AndroidPlaybackEngine
 import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.player.PlayerSettingsStorage
@@ -66,12 +67,36 @@ class SettingsPagesTest {
                 }
             }
         }
+        compose.onNodeWithText("Customize Home").performScrollTo().performClick()
+        assertEquals(SettingsPage.Homescreen, opened)
         compose.onNodeWithText("Layout").performScrollTo().performClick()
         assertEquals(SettingsPage.Layout, opened)
         compose.onNodeWithText("Playback").performScrollTo().performClick()
         assertEquals(SettingsPage.Playback, opened)
         compose.onNodeWithText("Tracking").performScrollTo().performClick()
         assertEquals(SettingsPage.TraktAuthentication, opened)
+    }
+
+    @Test
+    fun customizeHomeIncludesHeroPickerAndCatalogControls() {
+        compose.setContent {
+            NuvioTheme {
+                LazyColumn(Modifier.fillMaxSize()) {
+                    homescreenSettingsContent(
+                        isTablet = false,
+                        heroEnabled = true,
+                        showCatalogType = true,
+                        hideUnreleasedContent = false,
+                        followAddonsOrder = false,
+                        isCatalogLoading = false,
+                        catalogErrorMessage = null,
+                        items = listOf(HomeCatalogSettingsItem("movies", "Movies", "Example")),
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("1 of 2 selected").performScrollTo().performClick()
+        compose.onNodeWithText("Follow addons order").performScrollTo().assertIsDisplayed()
     }
 
     @Test

@@ -2580,10 +2580,10 @@ private fun TabbedSectionGroup(
     ) {
         // Tab row using the same style as DetailSectionTitle
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val titleSize = if (maxWidth >= 720.dp) 22.sp else 20.sp
+            val titleSize = if (maxWidth >= 720.dp) 22.sp else 18.sp
             val headerStyle = MaterialTheme.typography.titleLarge.copy(
                 fontSize = titleSize,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2592,7 +2592,7 @@ private fun TabbedSectionGroup(
                         Text(
                             text = "|",
                             style = headerStyle,
-                            color = headerColor.copy(alpha = 0.45f),
+                            color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 10.dp),
                         )
                     }

@@ -181,6 +181,7 @@ private fun CastItem(
             modifier = Modifier.fillMaxWidth(),
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontSize = sizing.nameLabelSize,
+                fontWeight = FontWeight.SemiBold,
             ),
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
@@ -235,10 +236,10 @@ private fun castSectionSizing(maxWidthDp: Float): CastSectionSizing =
             subLabelSize = 12.sp,
         )
         else -> CastSectionSizing(
-            avatarSize = 80.dp,
-            itemWidth = 92.dp,
-            avatarGap = 16.dp,
-            nameLabelSize = 14.sp,
+            avatarSize = 72.dp,
+            itemWidth = 90.dp,
+            avatarGap = 10.dp,
+            nameLabelSize = 13.sp,
             subLabelSize = 12.sp,
         )
     }

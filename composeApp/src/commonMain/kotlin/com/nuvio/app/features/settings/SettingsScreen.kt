@@ -95,6 +95,7 @@ import com.nuvio.app.features.party.PartyRepository
 import com.nuvio.app.features.p2p.P2pSettingsRepository
 import com.nuvio.app.isIos
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.settings_customize_home
 import nuvio.composeapp.generated.resources.compose_settings_page_root
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -124,10 +125,14 @@ private fun SettingsPage.isEnabledByPolicy(): Boolean =
     }
 
 @Composable
+private fun SettingsPage.settingsHeaderTitle(): String =
+    stringResource(if (!isIos && this == SettingsPage.Homescreen) Res.string.settings_customize_home else titleRes)
+
+@Composable
 private fun settingsPageTitles(): Map<SettingsPage, String> {
     val titles = mutableMapOf<SettingsPage, String>()
     for (page in SettingsPage.entries) {
-        titles[page] = stringResource(page.titleRes)
+        titles[page] = page.settingsHeaderTitle()
     }
     return titles
 }
@@ -624,7 +629,7 @@ private fun MobileSettingsScreen(
                 stickyHeader {
                     val previousPage = page.previousPage()
                     NuvioScreenHeader(
-                        title = stringResource(page.titleRes),
+                        title = page.settingsHeaderTitle(),
                         onBack = previousPage?.let { { onNavigateBack() } },
                     )
                 }
@@ -777,6 +782,9 @@ private fun MobileSettingsScreen(
                 SettingsPage.Homescreen -> homescreenSettingsContent(
                     isTablet = false,
                     heroEnabled = homescreenHeroEnabled,
+                    followAddonsOrder = homescreenFollowAddonsOrder,
+                    isCatalogLoading = homescreenCatalogLoading,
+                    catalogErrorMessage = homescreenCatalogErrorMessage,
                     showCatalogType = homescreenShowCatalogType,
                     hideUnreleasedContent = homescreenHideUnreleasedContent,
                     items = homescreenItems,
@@ -1024,7 +1032,7 @@ private fun TabletSettingsScreen(
             NuvioReorderableLazyColumn(
                 state = listState,
                 onReorder = ::moveSettingsListRow,
-                itemSpacing = 18.dp,
+                itemSpacing = if (isIos) 18.dp else 14.dp,
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(rootSearchRevealConnection),
@@ -1047,7 +1055,7 @@ private fun TabletSettingsScreen(
                                     stringResource(Res.string.compose_settings_page_root)
                                 }
                             } else {
-                                stringResource(page.titleRes)
+                                page.settingsHeaderTitle()
                             },
                             showBack = previousPage != null,
                             onBack = onNavigateBack,
@@ -1200,6 +1208,9 @@ private fun TabletSettingsScreen(
                     SettingsPage.Homescreen -> homescreenSettingsContent(
                         isTablet = true,
                         heroEnabled = homescreenHeroEnabled,
+                        followAddonsOrder = homescreenFollowAddonsOrder,
+                        isCatalogLoading = homescreenCatalogLoading,
+                        catalogErrorMessage = homescreenCatalogErrorMessage,
                         showCatalogType = homescreenShowCatalogType,
                         hideUnreleasedContent = homescreenHideUnreleasedContent,
                         items = homescreenItems,
