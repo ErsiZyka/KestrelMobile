@@ -4,6 +4,53 @@ Kestrel is an independent, performance-focused **Android** fork of
 [Nuvio Mobile](https://github.com/NuvioMedia/NuvioMobile), licensed under GPLv3.
 It is based on upstream commit `6ae08514` and is not affiliated with or endorsed by Nuvio.
 
+![APK arm64](https://img.shields.io/badge/APK%20arm64-69.13%20MB-FF5A5F?style=for-the-badge&labelColor=0B0C0E)
+![Release artifacts](https://img.shields.io/badge/Release%20artifacts-207.6%20MB-FF5A5F?style=for-the-badge&labelColor=0B0C0E)
+![Home PSS](https://img.shields.io/badge/Home%20PSS-78.2%20MB-FF5A5F?style=for-the-badge&labelColor=0B0C0E)
+![Catalog re-fetches](https://img.shields.io/badge/Catalog%20re--fetches-0-FF5A5F?style=for-the-badge&labelColor=0B0C0E)
+![Unit tests](https://img.shields.io/badge/Unit%20tests-2%2C938-FF5A5F?style=for-the-badge&labelColor=0B0C0E)
+![License](https://img.shields.io/badge/License-GPLv3-FF5A5F?style=for-the-badge&labelColor=0B0C0E)
+
+## Performance at a glance
+
+Measured head-to-head on the same Android emulator (API 36 x86_64, 1080×2400, 6 GB RAM) with the
+local Stremio addon fixture (`Docs/audit/fixture/`): upstream Nuvio release vs Kestrel release, same
+profile/data, PSS after explicit GC. Full method, raw runs and limits in
+[`Docs/audit/BENCHMARKS.md`](Docs/audit/BENCHMARKS.md).
+
+| Metric | Before (Nuvio) | After (Kestrel) | Delta |
+|---|---:|---:|---:|
+| APK release arm64-v8a | 69.43 MB | **69.13 MB** | −0.30 MB (−0.4%) |
+| All release artifacts | 281.0 MB (4 APKs) | **207.6 MB (3 APKs)** | **−73.4 MB (−26.1%)** |
+| APK debug universal | 253.51 MB | **253.15 MB** | −0.36 MB |
+| Home PSS after GC | 81.3 MB | **78.2 MB** | **−3.1 MB (−3.8%)** |
+| Cold start median (emulator, noisy) | ~630 ms | **~563 ms** | ~−10% |
+| Duplicate catalog requests in scripted flow | 1 | **0** | **−100%** |
+| Unit tests (`testAndroidHostTest`) | 2,938 / 7 pre-existing failures | 2,938 / same 7 | **0 new regressions** |
+
+### Hot-path optimizations (code-level before → after)
+
+| Area | Before | After |
+|---|---|---|
+| Player root UI snapshot reads | raw `playbackSnapshot` read every 250 ms → full player subtree recomposed 4×/s | deferred to leaf scopes; root no longer subscribes |
+| Skip-interval effect | restarted every 250 ms on raw `positionMs` | keyed on derived whole-second bucket (≤1 restart/s) |
+| libmpv snapshot storm | snapshot dispatched on every `time-pos` event + 250 ms ticker | event dispatch removed; ticker only while not paused |
+| ExoPlayer load control | 50 s min / 50 s max, no byte cap | 15 s / 45 s + **64 MB** byte cap |
+| libmpv demux cache | 64 MB forward + 64 MB back (≈128 MB) | **48 MB + 16 MB**; film-grain `auto` instead of `cpu` |
+| Now-playing artwork | 4 full-size bitmap copies (~16 MB per session) | **1 shared bitmap** (~4 MB) |
+| Subtitle cache | wiped + sequential re-download every external-player launch | reused per URL, parallel 4, 16 MB/file + 64 MB/128-file cap |
+| Catalog & addon network | re-fetch on reopen/navigation; unbounded manifest refresh burst | **120 s TTL catalog cache** with `forceRefresh` bypass; **max 3** concurrent manifest refreshes |
+| Coil image loading | global crossfade, default caches, no Ktor Coil timeouts | crossfade off, **15% memory / 128 MB disk**, 30/10/20 s timeouts |
+| Card style/depth state | 2 `collectAsState` collectors per poster card | 1 shared subscription via `CompositionLocal` |
+| Startup work | locale applied multiple times, eager download-state scan | locale applied once if changed, `AndroidDownloadStore` lazy |
+| Release packaging | `largeHeap=true`, native `FULL` debug symbols, 4 ABIs incl. `x86` | `largeHeap` removed (verified with real playback), symbols `NONE`, **3 ABIs** |
+| Dependency cleanup | unused Gson pin + stale OkHttp/annotation pins | Gson removed, OkHttp 5.3.2 / annotation 1.4.1 aligned; Guava & RecyclerView kept (required by Media3) |
+
+> Scope note: structural hot-path fixes are verified by code/tests and E2E playback; emulator CPU and
+> janky-frame differences were within noise, and real-device energy/Macrobenchmark measurements are still
+> recommended. The release-profile regeneration and broader R8 keep-rule narrowing are tracked in
+> [`AUDIT.md`](AUDIT.md).
+
 ## What changes in this fork
 
 **Branding (Android only)**
@@ -43,9 +90,7 @@ It is based on upstream commit `6ae08514` and is not affiliated with or endorsed
 - Startup/build: no `largeHeap` (verified with real playback), no native debug symbols in release APKs,
   legacy `x86` release ABI removed (3 APK artifacts instead of 4), unused Gson/recyclerview pins cleaned up,
   baseline-profile generator fixed (fail-fast, new target package).
-- Measured before/after: release APK arm64 69.43 → **69.13 MB**, total release artifacts 281 → **207.6 MB**,
-  Home PSS after GC 81.3 → **78.2 MB**, duplicate catalog request during scripted navigation 1 → **0**,
-  2,938 unit tests with only the 7 pre-existing failures and no new regressions. Full results and limits:
+- Measured results are summarized in [Performance at a glance](#performance-at-a-glance) and detailed in
   [`Docs/audit/BENCHMARKS.md`](Docs/audit/BENCHMARKS.md).
 
 **Audit and verification**
