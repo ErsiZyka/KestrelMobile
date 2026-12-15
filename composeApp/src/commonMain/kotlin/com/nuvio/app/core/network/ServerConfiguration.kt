@@ -49,17 +49,23 @@ object ServerConfigurationRepository {
     }
 }
 
-internal fun officialConfiguration() = ServerConfiguration(
-    backendUrl = SupabaseConfig.URL.trim().trimEnd('/'),
-    publishableKey = SupabaseConfig.ANON_KEY.trim(),
-    capabilities = ServerCapabilities(
-        emailPasswordAuth = true,
-        tvLogin = true,
-        watchParty = true,
-    ),
-    isCustom = false,
-    fallbackBackendUrl = SupabaseConfig.FALLBACK_URL.trim().trimEnd('/').takeIf { it.isNotBlank() },
-)
+internal fun officialConfiguration(): ServerConfiguration {
+    val backendUrl = SupabaseConfig.URL.trim().trimEnd('/')
+    val publishableKey = SupabaseConfig.ANON_KEY.trim()
+    // Without a configured backend the app runs local-only: no hosted auth, link sign-in or party.
+    val configured = backendUrl.isNotBlank() && publishableKey.isNotBlank()
+    return ServerConfiguration(
+        backendUrl = backendUrl,
+        publishableKey = publishableKey,
+        capabilities = ServerCapabilities(
+            emailPasswordAuth = configured,
+            tvLogin = configured,
+            watchParty = configured,
+        ),
+        isCustom = false,
+        fallbackBackendUrl = SupabaseConfig.FALLBACK_URL.trim().trimEnd('/').takeIf { it.isNotBlank() },
+    )
+}
 
 internal fun isPublicServerHost(url: String): Boolean {
     val host = runCatching { io.ktor.http.Url(url).host.lowercase() }.getOrNull() ?: return true

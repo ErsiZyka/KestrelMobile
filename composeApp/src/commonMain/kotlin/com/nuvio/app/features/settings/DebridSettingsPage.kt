@@ -208,8 +208,6 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.runBlocking
 
-private const val CLOUD_SERVICES_FAQ_URL = "https://nuvio.tv/faq#common-cloud-library-and-connected-accounts"
-
 // Upper bound for device-authorization polling when every redeem keeps throwing. Device codes
 // expire server-side within minutes (TorBox/Premiumize), so this is comfortably beyond any code's
 // lifetime — it only exists to stop an indefinitely-offline dialog from polling forever.
@@ -550,11 +548,13 @@ internal fun LazyListScope.debridSettingsContent(
 }
 
 private fun LazyListScope.debridLearnMoreFooterItem(isTablet: Boolean) {
+    val faqUrl = com.nuvio.app.core.brand.BrandConfig.FAQ_URL
+    if (faqUrl.isBlank()) return
     item {
         val uriHandler = LocalUriHandler.current
         DebridLearnMoreFooter(
             isTablet = isTablet,
-            onClick = { runCatching { uriHandler.openUri(CLOUD_SERVICES_FAQ_URL) } },
+            onClick = { runCatching { uriHandler.openUri(faqUrl) } },
         )
     }
 }
@@ -1341,7 +1341,7 @@ private fun DebridDeviceAuthDialog(
             }
         }
         val startResult = runCatching {
-            DebridProviderApis.apiFor(provider.id)?.startDeviceAuthorization("Nuvio")
+            DebridProviderApis.apiFor(provider.id)?.startDeviceAuthorization(com.nuvio.app.core.brand.BrandConfig.NAME)
         }.onFailure { error ->
             if (error is CancellationException) throw error
         }

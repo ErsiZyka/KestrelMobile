@@ -1,5 +1,6 @@
 package com.nuvio.app.core.network
 
+import com.nuvio.app.core.brand.BrandConfig
 import com.nuvio.app.core.build.AppVersionConfig
 import com.nuvio.app.features.addons.httpRequestRaw
 import io.ktor.http.Url
@@ -47,8 +48,7 @@ private data class DiscoveryCapabilities(
 )
 
 internal object ServerDiscoveryPolicy {
-    private const val discoveryPath = "/.well-known/nuvio"
-    private const val canonicalOfficialBackend = "https://api.nuvio.tv"
+    private val discoveryPath = "/.well-known/${BrandConfig.SERVICE_ID}"
     private val json = Json { ignoreUnknownKeys = true }
 
     fun discoveryUrl(input: String): String {
@@ -72,7 +72,7 @@ internal object ServerDiscoveryPolicy {
         if (payload.version != 1) {
             throw ServerDiscoveryException(ServerDiscoveryFailure.UnsupportedVersion)
         }
-        if (!payload.service.equals("nuvio", ignoreCase = true)) {
+        if (!payload.service.equals(BrandConfig.SERVICE_ID, ignoreCase = true)) {
             throw ServerDiscoveryException(ServerDiscoveryFailure.WrongService)
         }
         if (!payload.selfHosted) {
@@ -100,8 +100,7 @@ internal object ServerDiscoveryPolicy {
     }
 
     fun isOfficial(candidateUrl: String): Boolean =
-        matchesBackend(candidateUrl, SupabaseConfig.URL) ||
-            matchesBackend(candidateUrl, canonicalOfficialBackend)
+        SupabaseConfig.URL.isNotBlank() && matchesBackend(candidateUrl, SupabaseConfig.URL)
 
     private fun matchesBackend(candidateUrl: String, backendUrl: String): Boolean {
         val candidate = runCatching { Url(candidateUrl) }.getOrNull() ?: return false

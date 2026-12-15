@@ -1,5 +1,7 @@
 package com.nuvio.app.features.audiosync.asr
 
+import com.nuvio.app.core.brand.BrandConfig
+
 /** Pinned models: the portable CPU ORT conversion, and the upstream ONNX files it was made from as a fallback. */
 object AsrModelFiles {
     data class Asset(val name: String, val size: Long, val sha256: String)
@@ -29,7 +31,8 @@ object AsrModelFiles {
      * in [optimized] either way.
      */
     val ORT_DOWNLOAD: String? =
-        "https://github.com/NuvioMedia/speech-models/releases/download/$ORT_VERSION/"
+        BrandConfig.ASR_MODEL_BASE_URL.trim().trimEnd('/').takeIf { it.isNotEmpty() }
+            ?.let { base -> "$base/$ORT_VERSION/" }
 
     /** The upstream model repository, pinned to a commit so its files cannot change under us. */
     const val ONNX_DOWNLOAD =

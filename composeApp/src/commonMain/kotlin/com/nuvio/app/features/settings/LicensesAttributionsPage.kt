@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.nuvio.app.core.brand.BrandConfig
 import com.nuvio.app.core.ui.NuvioScreen
 import com.nuvio.app.core.ui.NuvioScreenHeader
 import com.nuvio.app.features.cloud.PremiumizeCloudLibraryPosterUrl
@@ -107,6 +108,11 @@ private fun LicensesAttributionsBody(
             title = stringResource(Res.string.settings_licenses_attributions_section_app),
             isTablet = isTablet,
         ) {
+            LicenseRow(
+                item = kestrelAppLicenseItem(),
+                isTablet = isTablet,
+            )
+            PlainStackDivider()
             LicenseRow(
                 item = appLicenseItem(),
                 isTablet = isTablet,
@@ -413,6 +419,15 @@ private fun attributionItems(): List<AttributionItem> = listOf(
     ),
 )
 
+private fun kestrelAppLicenseItem(): LicenseItem =
+    LicenseItem(
+        titleRes = Res.string.settings_licenses_attributions_kestrel_title,
+        bodyRes = Res.string.settings_licenses_attributions_kestrel_body,
+        licenseRes = Res.string.settings_licenses_attributions_kestrel_license,
+        link = BrandConfig.repositoryUrl.ifBlank { NuvioRepositoryUrl },
+    )
+
+// Kept visible for GPLv3 attribution of the upstream project.
 private fun appLicenseItem(): LicenseItem =
     LicenseItem(
         titleRes = Res.string.settings_licenses_attributions_nuvio_title,

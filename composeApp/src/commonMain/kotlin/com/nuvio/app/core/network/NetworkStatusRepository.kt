@@ -136,7 +136,10 @@ object NetworkStatusRepository {
             return NetworkCondition.NoInternet
         }
 
-        val supabaseReachable = SupabaseEndpointConfig.restEndpointUrls().any { url ->
+        val endpoints = SupabaseEndpointConfig.restEndpointUrls()
+        // Local-only builds (no backend configured) are online when public internet is reachable.
+        if (endpoints.isEmpty()) return NetworkCondition.Online
+        val supabaseReachable = endpoints.any { url ->
             probeReachable(
                 url = url,
                 headers = mapOf("apikey" to ServerConfigurationRepository.active.value.publishableKey),

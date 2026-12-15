@@ -604,7 +604,7 @@ internal abstract class MediaBrowserProvider(
     }
 
     private fun deviceProfile(capabilities: ServerPlayerCapabilities) = DeviceProfile(
-        name = "Nuvio",
+        name = com.nuvio.app.core.brand.BrandConfig.NAME,
         maxStreamingBitrate = MAX_STREAMING_BITRATE,
         directPlayProfiles = if (capabilities.directPlayAll && capabilities.allowDirectPlay) {
             listOf(DirectPlayProfile())

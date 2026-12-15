@@ -95,7 +95,7 @@ object AvatarRepository {
     suspend fun fetchAvatars() {
         hydrateFromCacheIfNeeded()
         ensureMemberAccessObserver()
-        if (standardLoaded && standardCatalog.isNotEmpty()) {
+        if (!SupabaseProvider.isConfigured || (standardLoaded && standardCatalog.isNotEmpty())) {
             publishCatalog()
             return
         }
@@ -105,6 +105,10 @@ object AvatarRepository {
     suspend fun refreshAvatars(force: Boolean = false) {
         hydrateFromCacheIfNeeded()
         ensureMemberAccessObserver()
+        if (!SupabaseProvider.isConfigured) {
+            publishCatalog()
+            return
+        }
         if (force || isRefreshDue(lastStandardRefresh)) {
             fetchStandardCatalog()
         }

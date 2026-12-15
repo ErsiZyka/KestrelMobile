@@ -56,6 +56,13 @@ object AuthRepository {
             )
         }
 
+        if (!SupabaseProvider.isConfigured) {
+            if (_state.value !is AuthState.Authenticated) {
+                _state.value = AuthState.Unauthenticated
+            }
+            return
+        }
+
         sessionStatusJob = scope.launch {
             if (AuthStorage.loadFlag(KEY_SIGNED_OUT_NOTICE)) {
                 _error.value = getString(Res.string.auth_notice_signed_out)
@@ -197,7 +204,11 @@ object AuthRepository {
         val anonymousClear = runCatching { AuthStorage.clearAnonymousUserId() }
         AuthStorage.saveFlag(KEY_HAD_ACCOUNT_SESSION, false)
         validatedRemoteUserId = null
-        val sessionClear = runCatching { SupabaseProvider.client.auth.clearSession() }
+        val sessionClear = if (SupabaseProvider.isConfigured) {
+            runCatching { SupabaseProvider.client.auth.clearSession() }
+        } else {
+            Result.success(Unit)
+        }
         _state.value = AuthState.Unauthenticated
         val failure = anonymousClear.exceptionOrNull() ?: sessionClear.exceptionOrNull()
         val cancellation = sessionClear.exceptionOrNull() as? CancellationException

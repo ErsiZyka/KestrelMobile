@@ -1,5 +1,6 @@
 package com.nuvio.app.features.streams
 
+import com.nuvio.app.core.brand.BrandConfig
 import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.features.usenet.UsenetPlayback
 import com.nuvio.app.features.usenet.UsenetRepository
@@ -220,8 +221,8 @@ object StreamAutoPlaySelector {
                     !isPendingDebridAutoPlay(debridEnabled, activeResolverProviderId)
             ) ||
             (debridEnabled && isAddonDebridCandidate && isReadyDebridAutoPlay(activeResolverProviderId)) ||
-            // nuvio:// links open a page inside Nuvio, unlike other external links.
-            (shouldOpenExternally && externalOpenUrl?.startsWith("nuvio://", ignoreCase = true) == true)
+            // Brand-scheme links open a page inside the app, unlike other external links.
+            (shouldOpenExternally && externalOpenUrl?.startsWith("${BrandConfig.URL_SCHEME}://", ignoreCase = true) == true)
 
     private fun StreamItem.isReadyDebridAutoPlay(activeResolverProviderId: String?): Boolean =
         when {

@@ -1,5 +1,6 @@
 package com.nuvio.app.core.network
 
+import com.nuvio.app.core.brand.BrandConfig
 import com.nuvio.app.core.build.AppVersionConfig
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseInternal
@@ -26,6 +27,11 @@ object SupabaseProvider {
     private var cachedClient: SupabaseClient? = null
     private val rateLimitCoordinator = BackendRateLimitCoordinator()
 
+    val isConfigured: Boolean
+        get() = ServerConfigurationRepository.active.value.let { configuration ->
+            configuration.backendUrl.isNotBlank() && configuration.publishableKey.isNotBlank()
+        }
+
     @OptIn(SupabaseInternal::class)
     val client: SupabaseClient
         get() = synchronized(clientLock) {
@@ -35,7 +41,7 @@ object SupabaseProvider {
     @OptIn(SupabaseInternal::class)
     private fun createClient(): SupabaseClient {
         val configuration = ServerConfigurationRepository.active.value
-        val userAgent = "NuvioMobile/${AppVersionConfig.VERSION_NAME.ifBlank { "dev" }}"
+        val userAgent = "${BrandConfig.NAME}Mobile/${AppVersionConfig.VERSION_NAME.ifBlank { "dev" }}"
         lateinit var client: SupabaseClient
         client = createSupabaseClient(
             supabaseUrl = configuration.backendUrl,

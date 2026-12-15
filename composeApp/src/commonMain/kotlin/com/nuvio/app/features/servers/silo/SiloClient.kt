@@ -1,5 +1,6 @@
 package com.nuvio.app.features.servers.silo
 
+import com.nuvio.app.core.brand.BrandConfig
 import com.nuvio.app.core.build.AppVersionConfig
 import com.nuvio.app.core.network.readBoundedResponseBody
 import com.nuvio.app.core.sync.SyncClientIdentity
@@ -44,13 +45,13 @@ internal class SiloClient(
 
     /** The name the server shows for this device in its list of signed-in devices. */
     val deviceName: String
-        get() = "Nuvio on ${if (isIos) "iOS" else "Android"}"
+        get() = "${BrandConfig.NAME} on ${if (isIos) "iOS" else "Android"}"
 
     val deviceHeaders: Map<String, String>
         get() = mapOf(
             "X-Device-ID" to deviceId,
             "X-Silo-Device-Id" to deviceId,
-            "X-Client-Name" to "Nuvio",
+            "X-Client-Name" to BrandConfig.NAME,
             "X-Client-Version" to appVersion.take(MAX_HEADER),
         )
 

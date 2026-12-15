@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.core.brand.BrandConfig
 import com.nuvio.app.core.build.AppVersionConfig
 import com.nuvio.app.core.i18n.localizedByteUnit
 import com.nuvio.app.core.ui.NuvioToastController
@@ -74,7 +75,7 @@ class AppUpdaterController internal constructor(
     }
 
     fun ensureAutoCheckStarted() {
-        if (autoCheckStarted || !AppFeaturePolicy.inAppUpdaterEnabled ||
+        if (autoCheckStarted || !AppFeaturePolicy.inAppUpdaterEnabled || !BrandConfig.isUpdaterConfigured ||
             !AppUpdaterPlatform.isSupported || AppUpdaterPlatform.isDebugBuild
         ) {
             return
@@ -84,7 +85,7 @@ class AppUpdaterController internal constructor(
     }
 
     fun checkForUpdates(force: Boolean, showNoUpdateFeedback: Boolean) {
-        if (!AppFeaturePolicy.inAppUpdaterEnabled || !AppUpdaterPlatform.isSupported) {
+        if (!AppFeaturePolicy.inAppUpdaterEnabled || !BrandConfig.isUpdaterConfigured || !AppUpdaterPlatform.isSupported) {
             if (showNoUpdateFeedback) {
                 scope.launch {
                     NuvioToastController.show(getString(Res.string.updates_not_available))

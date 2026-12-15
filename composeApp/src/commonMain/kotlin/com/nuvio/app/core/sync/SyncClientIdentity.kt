@@ -5,7 +5,7 @@ import kotlinx.serialization.json.put
 import kotlin.random.Random
 
 private const val CLIENT_ID_LENGTH = 32
-private const val CLIENT_ID_PREFIX = "nuvio-mobile-"
+private const val CLIENT_ID_PREFIX = "kestrel-mobile-"
 private const val ORIGIN_CLIENT_ID_PARAM = "p_origin_client_id"
 private const val CLIENT_ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"
 

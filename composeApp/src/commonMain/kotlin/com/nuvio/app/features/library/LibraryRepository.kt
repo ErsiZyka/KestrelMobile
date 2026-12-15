@@ -13,6 +13,7 @@ import com.nuvio.app.features.library.sync.consumeCursorPages
 import com.nuvio.app.features.library.sync.libraryDeltaPageSize
 import com.nuvio.app.features.library.sync.librarySnapshotPageSize
 import com.nuvio.app.features.profiles.ProfileRepository
+import com.nuvio.app.core.brand.BrandConfig
 import com.nuvio.app.core.poster.CustomPosterUrlRepository
 import com.nuvio.app.features.servers.ServerItemRef
 import com.nuvio.app.features.tracking.TrackingLibraryProvider
@@ -770,7 +771,7 @@ internal const val LOCAL_LIBRARY_LIST_KEY = "local"
 
 private val LibraryItem.isServerItem: Boolean
     get() = ServerItemRef.isServerId(id)
-private const val DEFAULT_LOCAL_LIBRARY_TAB_TITLE = "Nuvio Library"
+private val DEFAULT_LOCAL_LIBRARY_TAB_TITLE = "${BrandConfig.NAME} Library"
 private const val DEFAULT_LIBRARY_OTHER_TITLE = "Other"
 
 internal fun localLibraryListTab(): TrackingLibraryTab =

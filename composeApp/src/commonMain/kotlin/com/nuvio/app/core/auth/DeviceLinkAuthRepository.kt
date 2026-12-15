@@ -1,6 +1,7 @@
 package com.nuvio.app.core.auth
 
 import co.touchlab.kermit.Logger
+import com.nuvio.app.core.brand.BrandConfig
 import com.nuvio.app.core.network.ServerConfiguration
 import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.network.SupabaseProvider
@@ -52,7 +53,8 @@ enum class DeviceLinkAuthFailure {
 object DeviceLinkAuthRepository {
     private const val maxConsecutivePollFailures = 3
     private const val maxPollAttempts = 120
-    private const val officialLinkUrl = "https://nuvio.tv/link"
+    private val officialLinkUrl: String
+        get() = BrandConfig.WEBSITE_URL.trimEnd('/').takeIf { it.isNotBlank() }?.let { "$it/link" }.orEmpty()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val log = Logger.withTag("DeviceLinkAuthRepository")
     private val json = Json { ignoreUnknownKeys = true }
@@ -68,6 +70,10 @@ object DeviceLinkAuthRepository {
         activeJob = scope.launch {
             _state.value = DeviceLinkAuthState.Starting
             val configuration = ServerConfigurationRepository.active.value
+            if (configuration.backendUrl.isBlank()) {
+                _state.value = DeviceLinkAuthState.Failed(DeviceLinkAuthFailure.Start)
+                return@launch
+            }
             val nonce = Uuid.random().toString()
             try {
                 val session = startSession(
@@ -194,6 +200,9 @@ object DeviceLinkAuthRepository {
 
     private fun ServerConfiguration.deviceLinkUrl(): String =
         if (isCustom) "${backendUrl.trimEnd('/')}/link" else officialLinkUrl
+
+    private fun ServerConfiguration.hasDeviceLinkEndpoint(): Boolean =
+        isCustom || officialLinkUrl.isNotBlank()
 }
 
 internal fun formatDeviceLinkCode(value: String): String {

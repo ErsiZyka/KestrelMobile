@@ -2,6 +2,7 @@ package com.nuvio.app.features.addons
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.nuvio.app.core.brand.BrandConfig
 import com.nuvio.app.core.build.AppVersionConfig
 import com.nuvio.app.core.diagnostics.SentryNetworkBreadcrumbInterceptor
 import com.nuvio.app.core.network.API_RESPONSE_MAX_BYTES
@@ -118,7 +119,7 @@ private fun buildAddonHttpClient(cache: Cache? = null): OkHttpClient =
                     request.newBuilder()
                         .header(
                             "User-Agent",
-                            "Nuvio/${AppVersionConfig.VERSION_NAME.ifBlank { "dev" }}",
+                            "${BrandConfig.NAME}/${AppVersionConfig.VERSION_NAME.ifBlank { "dev" }}",
                         )
                         .build(),
                 )

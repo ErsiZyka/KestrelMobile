@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.auth.AuthRepository
+import com.nuvio.app.core.brand.BrandConfig
 import com.nuvio.app.core.auth.DeviceLinkAuthRepository
 import com.nuvio.app.core.auth.DeviceLinkAuthState
 import com.nuvio.app.core.build.AppFeaturePolicy
@@ -99,6 +100,8 @@ import nuvio.composeapp.generated.resources.compose_auth_continue_without_accoun
 import nuvio.composeapp.generated.resources.compose_auth_create_account
 import nuvio.composeapp.generated.resources.compose_auth_dont_have_account
 import nuvio.composeapp.generated.resources.compose_auth_email
+import nuvio.composeapp.generated.resources.compose_auth_local_only_subtitle
+import nuvio.composeapp.generated.resources.compose_auth_local_only_title
 import nuvio.composeapp.generated.resources.compose_auth_or_separator
 import nuvio.composeapp.generated.resources.compose_auth_password
 import nuvio.composeapp.generated.resources.compose_auth_sign_in
@@ -191,6 +194,7 @@ fun AuthScreen(
     val authError by AuthRepository.error.collectAsStateWithLifecycle()
     val deviceLinkAuthState by DeviceLinkAuthRepository.state.collectAsStateWithLifecycle()
     val serverConnectionState by ServerConnectionController.state.collectAsStateWithLifecycle()
+    val localOnly = serverConnectionState.activeServer.backendUrl.isBlank()
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     var isSignUp by rememberSaveable { mutableStateOf(false) }
@@ -288,6 +292,7 @@ fun AuthScreen(
                         authError = authError,
                         deviceLinkAuthState = deviceLinkAuthState,
                         deviceLinkEnabled = serverConnectionState.activeServer.capabilities.tvLogin,
+                        localOnly = localOnly,
                         formPaneWidth = if (compactLargeScreen) 460.dp else formPaneWidth,
                         brandHorizontalPadding = brandHorizontalPadding,
                         formHorizontalPadding = formHorizontalPadding,
@@ -324,6 +329,7 @@ fun AuthScreen(
                         authError = authError,
                         deviceLinkAuthState = deviceLinkAuthState,
                         deviceLinkEnabled = serverConnectionState.activeServer.capabilities.tvLogin,
+                        localOnly = localOnly,
                         statusBarTop = statusBarTop,
                         onEmailChange = {
                             email = it
@@ -421,6 +427,7 @@ private fun AuthMobileLayout(
     authError: String?,
     deviceLinkAuthState: DeviceLinkAuthState,
     deviceLinkEnabled: Boolean,
+    localOnly: Boolean,
     statusBarTop: Dp,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
@@ -457,6 +464,7 @@ private fun AuthMobileLayout(
 
             AuthHeading(
                 isSignUp = isSignUp,
+                localOnly = localOnly,
                 headingStyle = MaterialTheme.typography.headlineLarge.copy(
                     color = AuthTextPrimary,
                     fontSize = 28.sp,
@@ -475,6 +483,7 @@ private fun AuthMobileLayout(
 
             AuthForm(
                 isSignUp = isSignUp,
+                localOnly = localOnly,
                 email = email,
                 password = password,
                 passwordVisible = passwordVisible,
@@ -509,6 +518,7 @@ private fun AuthLargeLayout(
     authError: String?,
     deviceLinkAuthState: DeviceLinkAuthState,
     deviceLinkEnabled: Boolean,
+    localOnly: Boolean,
     formPaneWidth: Dp,
     brandHorizontalPadding: Dp,
     formHorizontalPadding: Dp,
@@ -586,6 +596,7 @@ private fun AuthLargeLayout(
             ) {
                 AuthHeading(
                     isSignUp = isSignUp,
+                    localOnly = localOnly,
                     headingStyle = MaterialTheme.typography.headlineLarge.copy(
                         color = AuthTextPrimary,
                         fontSize = (30f * scale).sp,
@@ -604,6 +615,7 @@ private fun AuthLargeLayout(
 
                 AuthForm(
                     isSignUp = isSignUp,
+                    localOnly = localOnly,
                     email = email,
                     password = password,
                     passwordVisible = passwordVisible,
@@ -656,6 +668,7 @@ private fun AuthBrandLockup(
 @Composable
 private fun AuthHeading(
     isSignUp: Boolean,
+    localOnly: Boolean,
     headingStyle: TextStyle,
     subtitleStyle: TextStyle,
 ) {
@@ -663,6 +676,19 @@ private fun AuthHeading(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (localOnly) {
+            Text(
+                text = stringResource(Res.string.compose_auth_local_only_title),
+                style = headingStyle,
+                color = AuthTextPrimary,
+            )
+            Text(
+                text = stringResource(Res.string.compose_auth_local_only_subtitle),
+                style = subtitleStyle,
+                color = AuthTextSecondary,
+            )
+            return@Column
+        }
         AnimatedContent(
             targetState = isSignUp,
             transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -693,6 +719,7 @@ private fun AuthHeading(
 @Composable
 private fun AuthForm(
     isSignUp: Boolean,
+    localOnly: Boolean,
     email: String,
     password: String,
     passwordVisible: Boolean,
@@ -717,6 +744,29 @@ private fun AuthForm(
     Column(
         modifier = Modifier.fillMaxWidth(),
     ) {
+        if (localOnly) {
+            AuthPrimaryButton(
+                text = stringResource(Res.string.compose_auth_continue_without_account),
+                isLoading = false,
+                enabled = true,
+                height = metrics.primaryHeight,
+                scale = scale,
+                onClick = onContinueWithoutAccount,
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = stringResource(Res.string.compose_auth_store_locally),
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = AuthTextMuted,
+                    fontSize = (13f * scale).sp,
+                    lineHeight = (18f * scale).sp,
+                    fontWeight = FontWeight.Normal,
+                ),
+                textAlign = TextAlign.Center,
+            )
+            return
+        }
         AuthTextField(
             value = email,
             onValueChange = onEmailChange,
@@ -769,11 +819,11 @@ private fun AuthForm(
             )
         }
 
-        if (isSignUp) {
+        if (isSignUp && BrandConfig.TERMS_URL.isNotBlank()) {
             Spacer(modifier = Modifier.height(14.dp * scale))
             AuthTermsAcknowledgement(
                 scale = scale,
-                onTermsClick = { uriHandler.openUri("https://nuvio.tv/terms") },
+                onTermsClick = { uriHandler.openUri(BrandConfig.TERMS_URL) },
             )
         }
 
@@ -1148,23 +1198,23 @@ private fun Modifier.authGradientBackground(largeScreen: Boolean): Modifier = dr
     )
     val colorStops = if (largeScreen) {
         arrayOf(
-            0f to Color(0xFF21113B),
-            0.14f to Color(0xFF21113B),
-            0.26f to Color(0xFF1A0E2F),
-            0.36f to Color(0xFF130A23),
-            0.48f to Color(0xFF0A060F),
-            0.60f to Color(0xFF050408),
+            0f to Color(0xFF2A1114),
+            0.14f to Color(0xFF2A1114),
+            0.26f to Color(0xFF200E11),
+            0.36f to Color(0xFF170A0C),
+            0.48f to Color(0xFF0F0708),
+            0.60f to Color(0xFF0B0C0E),
             0.70f to Color.Black,
             1f to Color.Black,
         )
     } else {
         arrayOf(
-            0f to Color(0xFF21113B),
-            0.12f to Color(0xFF21113B),
-            0.24f to Color(0xFF1A0E2F),
-            0.34f to Color(0xFF130A23),
-            0.44f to Color(0xFF0A060F),
-            0.58f to Color(0xFF050408),
+            0f to Color(0xFF2A1114),
+            0.12f to Color(0xFF2A1114),
+            0.24f to Color(0xFF200E11),
+            0.34f to Color(0xFF170A0C),
+            0.44f to Color(0xFF0F0708),
+            0.58f to Color(0xFF0B0C0E),
             0.64f to Color.Black,
             1f to Color.Black,
         )

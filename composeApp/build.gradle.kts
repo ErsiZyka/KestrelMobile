@@ -51,12 +51,89 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
     @get:Input
     abstract val tmdbApiKey: Property<String>
 
+    @get:Input
+    abstract val brandName: Property<String>
+
+    @get:Input
+    abstract val brandAppId: Property<String>
+
+    @get:Input
+    abstract val brandScheme: Property<String>
+
+    @get:Input
+    abstract val brandServiceId: Property<String>
+
+    @get:Input
+    abstract val brandWebsiteUrl: Property<String>
+
+    @get:Input
+    abstract val brandTermsUrl: Property<String>
+
+    @get:Input
+    abstract val brandPrivacyUrl: Property<String>
+
+    @get:Input
+    abstract val brandFaqUrl: Property<String>
+
+    @get:Input
+    abstract val brandGithubOwner: Property<String>
+
+    @get:Input
+    abstract val brandGithubRepo: Property<String>
+
+    @get:Input
+    abstract val brandAsrModelBaseUrl: Property<String>
+
     @TaskAction
     fun generate() {
         val props = Properties()
-        localPropertiesFile.asFile.orNull?.takeIf { it.exists() }?.inputStream()?.use { props.load(it) }
+        localPropertiesFile.asFile.orNull
+            ?.takeIf { it.exists() }
+            ?.inputStream()
+            ?.use { props.load(it) }
+
+        fun esc(value: String): String =
+            value
+                .replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("$", "\\$")
 
         val outDir = outputDir.get().asFile
+        outDir.resolve("com/nuvio/app/core/brand").apply {
+            mkdirs()
+            resolve("BrandConfig.kt").writeText(
+                """
+                |package com.nuvio.app.core.brand
+                |
+                |/** Generated from brand.properties; overrides can be set in local.properties. */
+                |object BrandConfig {
+                |    const val NAME = "${esc(brandName.get())}"
+                |    const val APPLICATION_ID = "${esc(brandAppId.get())}"
+                |    const val URL_SCHEME = "${esc(brandScheme.get())}"
+                |    const val SERVICE_ID = "${esc(brandServiceId.get())}"
+                |    const val WEBSITE_URL = "${esc(brandWebsiteUrl.get())}"
+                |    const val TERMS_URL = "${esc(brandTermsUrl.get())}"
+                |    const val PRIVACY_URL = "${esc(brandPrivacyUrl.get())}"
+                |    const val FAQ_URL = "${esc(brandFaqUrl.get())}"
+                |    const val GITHUB_OWNER = "${esc(brandGithubOwner.get())}"
+                |    const val GITHUB_REPO = "${esc(brandGithubRepo.get())}"
+                |    const val ASR_MODEL_BASE_URL = "${esc(brandAsrModelBaseUrl.get())}"
+                |
+                |    val isUpdaterConfigured: Boolean
+                |        get() = GITHUB_OWNER.isNotBlank() && GITHUB_REPO.isNotBlank()
+                |
+                |    val repositoryUrl: String
+                |        get() = if (isUpdaterConfigured) "https://github.com/" + GITHUB_OWNER + "/" + GITHUB_REPO else ""
+                |
+                |    val webHost: String
+                |        get() = WEBSITE_URL
+                |            .removePrefix("https://")
+                |            .removePrefix("http://")
+                |            .substringBefore('/')
+                |}
+                """.trimMargin(),
+            )
+        }
         outDir.resolve("com/nuvio/app/core/network").apply {
             mkdirs()
             resolve("SupabaseConfig.kt").writeText(
@@ -68,7 +145,7 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |    const val ANON_KEY = "${supabaseAnonKey.get()}"
                 |    const val FALLBACK_URL = "${supabaseFallbackUrl.get()}"
                 |}
-                """.trimMargin()
+                """.trimMargin(),
             )
         }
 
@@ -82,7 +159,7 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |    const val DSN = "${sentryDsn.get()}"
                 |    const val ENVIRONMENT = "${sentryEnvironment.get()}"
                 |}
-                """.trimMargin()
+                """.trimMargin(),
             )
         }
 
@@ -95,7 +172,7 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |object TmdbConfig {
                 |    const val API_KEY = "${tmdbApiKey.get()}"
                 |}
-                """.trimMargin()
+                """.trimMargin(),
             )
         }
 
@@ -108,9 +185,9 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |object TraktConfig {
                 |    const val CLIENT_ID = "${props.getProperty("TRAKT_CLIENT_ID", "")}" 
                 |    const val CLIENT_SECRET = "${props.getProperty("TRAKT_CLIENT_SECRET", "")}" 
-                |    const val REDIRECT_URI = "${props.getProperty("TRAKT_REDIRECT_URI", "nuvio://auth/trakt")}" 
+                |    const val REDIRECT_URI = "${props.getProperty("TRAKT_REDIRECT_URI", "${brandScheme.get()}://auth/trakt")}" 
                 |}
-                """.trimMargin()
+                """.trimMargin(),
             )
         }
 
@@ -122,10 +199,10 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |
                 |object SimklConfig {
                 |    const val CLIENT_ID = "${props.getProperty("SIMKL_CLIENT_ID", "")}"
-                |    const val REDIRECT_URI = "${props.getProperty("SIMKL_REDIRECT_URI", "nuvio://auth/simkl")}"
-                |    const val APP_NAME = "${props.getProperty("SIMKL_APP_NAME", "nuvio")}"
+                |    const val REDIRECT_URI = "${props.getProperty("SIMKL_REDIRECT_URI", "${brandScheme.get()}://auth/simkl")}"
+                |    const val APP_NAME = "${props.getProperty("SIMKL_APP_NAME", brandName.get().lowercase())}"
                 |}
-                """.trimMargin()
+                """.trimMargin(),
             )
         }
 
@@ -138,7 +215,7 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |object MdbListConfig {
                 |    const val CLIENT_ID = "${props.getProperty("MDBLIST_CLIENT_ID", "")}"
                 |}
-                """.trimMargin()
+                """.trimMargin(),
             )
         }
 
@@ -151,7 +228,7 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |object IntroDbConfig {
                 |    const val URL = "${props.getProperty("INTRODB_API_URL", "")}" 
                 |}
-                """.trimMargin()
+                """.trimMargin(),
             )
         }
 
@@ -164,7 +241,7 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |object ImdbEpisodeRatingsConfig {
                 |    const val IMDB_RATINGS_API_BASE_URL = "${props.getProperty("IMDB_RATINGS_API_BASE_URL", "")}" 
                 |}
-                """.trimMargin()
+                """.trimMargin(),
             )
         }
 
@@ -177,7 +254,7 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |object PremiumizeConfig {
                 |    const val CLIENT_ID = "${props.getProperty("PREMIUMIZE_CLIENT_ID", "")}"
                 |}
-                """.trimMargin()
+                """.trimMargin(),
             )
         }
 
@@ -191,7 +268,7 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |    const val VERSION_NAME = "${appVersionName.get()}"
                 |    const val VERSION_CODE = ${appVersionCode.get()}
                 |}
-                """.trimMargin()
+                """.trimMargin(),
             )
         }
 
@@ -203,27 +280,30 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |
                 |object CommunityConfig {
                 |    const val CONTRIBUTIONS_URL = "${props.getProperty("CONTRIBUTIONS_URL", "")}" 
-                |    const val SUPPORTERS_WALL_URL = "${props.getProperty("SUPPORTERS_WALL_URL", "https://nuvio.tv/api/supporters/wall")}"
+                |    const val SUPPORTERS_WALL_URL = "${props.getProperty("SUPPORTERS_WALL_URL", "")}"
                 |    const val DONATIONS_BASE_URL = "${props.getProperty("DONATIONS_BASE_URL", "")}" 
                 |    const val DONATIONS_DONATE_URL = "${props.getProperty("DONATIONS_DONATE_URL", "")}" 
                 |}
-                """.trimMargin()
+                """.trimMargin(),
             )
         }
     }
 }
 
-fun readXcconfigValue(file: File, key: String): String? {
+fun readXcconfigValue(
+    file: File,
+    key: String,
+): String? {
     if (!file.exists()) return null
-    return file.readLines()
+    return file
+        .readLines()
         .asSequence()
         .map(String::trim)
         .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains('=') }
         .map { line ->
             val separatorIndex = line.indexOf('=')
             line.substring(0, separatorIndex).trim() to line.substring(separatorIndex + 1).trim()
-        }
-        .firstOrNull { (entryKey, _) -> entryKey == key }
+        }.firstOrNull { (entryKey, _) -> entryKey == key }
         ?.second
 }
 
@@ -235,109 +315,173 @@ plugins {
     alias(libs.plugins.kotlinxSerialization)
 }
 
-val supabaseProps = Properties().apply {
-    val propsFile = rootProject.file("local.properties")
-    if (propsFile.exists()) propsFile.inputStream().use { load(it) }
-}
+val supabaseProps =
+    Properties().apply {
+        val propsFile = rootProject.file("local.properties")
+        if (propsFile.exists()) propsFile.inputStream().use { load(it) }
+    }
+val brandProps =
+    Properties().apply {
+        val propsFile = rootProject.file("brand.properties")
+        if (propsFile.exists()) propsFile.inputStream().use { load(it) }
+    }
+
+fun brandProperty(
+    key: String,
+    fallback: String = "",
+): String = brandProps.getProperty(key)?.trim()?.takeIf { it.isNotEmpty() } ?: fallback
+val brandNameValue = brandProperty("name", "Kestrel")
+val brandAppIdValue = brandProperty("appId", "app.kestrel.mobile")
+val brandSchemeValue = brandProperty("scheme", "kestrel")
+val brandServiceIdValue = brandProperty("serviceId", "kestrel")
 val appVersionConfigFile = rootProject.file("iosApp/Configuration/Version.xcconfig")
-val releaseAppVersionName = providers.gradleProperty("nuvio.app.versionName").orNull
-    ?: readXcconfigValue(appVersionConfigFile, "MARKETING_VERSION")
-    ?: error("MARKETING_VERSION is missing from ${appVersionConfigFile.path}")
-val releaseAppVersionCode = readXcconfigValue(appVersionConfigFile, "CURRENT_PROJECT_VERSION")
-    ?.toIntOrNull()
-    ?: error("CURRENT_PROJECT_VERSION is missing or invalid in ${appVersionConfigFile.path}")
-val iosDistribution = (
-    providers.gradleProperty("nuvio.ios.distribution").orNull
-        ?: System.getenv("NUVIO_IOS_DISTRIBUTION")
-        ?: supabaseProps.getProperty("NUVIO_IOS_DISTRIBUTION")
-        ?: "appstore"
+val releaseAppVersionName =
+    providers.gradleProperty("nuvio.app.versionName").orNull
+        ?: readXcconfigValue(appVersionConfigFile, "MARKETING_VERSION")
+        ?: error("MARKETING_VERSION is missing from ${appVersionConfigFile.path}")
+val releaseAppVersionCode =
+    readXcconfigValue(appVersionConfigFile, "CURRENT_PROJECT_VERSION")
+        ?.toIntOrNull()
+        ?: error("CURRENT_PROJECT_VERSION is missing or invalid in ${appVersionConfigFile.path}")
+val iosDistribution =
+    (
+        providers.gradleProperty("nuvio.ios.distribution").orNull
+            ?: System.getenv("NUVIO_IOS_DISTRIBUTION")
+            ?: supabaseProps.getProperty("NUVIO_IOS_DISTRIBUTION")
+            ?: "appstore"
     ).trim().lowercase()
 require(iosDistribution == "appstore" || iosDistribution == "full") {
     "NUVIO_IOS_DISTRIBUTION must be 'appstore' or 'full'."
 }
-val iosDistributionSourceDir = if (iosDistribution == "full") {
-    "src/iosFull/kotlin"
-} else {
-    "src/iosAppStore/kotlin"
-}
+val iosDistributionSourceDir =
+    if (iosDistribution == "full") {
+        "src/iosFull/kotlin"
+    } else {
+        "src/iosAppStore/kotlin"
+    }
 val iosFrameworkBundleId = "com.nuvio.media"
 val nuvioEngineAppleFramework = rootProject.file("../nuvio-engine/platform/apple/NuvioEngine.xcframework")
 val nuvioUsenetAppleFramework = rootProject.file("../nuvio-usenet-engine/build/ios/NuvioUsenet.xcframework")
 val fullCommonSourceDir = project.file("src/fullCommonMain/kotlin")
 val generatedRuntimeConfigDir = layout.buildDirectory.dir("generated/runtime-config/kotlin")
-val requestedGradleTasks = gradle.startParameter.taskNames.map { taskName ->
-    taskName.substringAfterLast(':').lowercase()
-}
-val requestedAndroidDistributions = requestedGradleTasks.mapNotNull { taskName ->
-    when {
-        "playstore" in taskName -> "playstore"
-        "full" in taskName -> "full"
-        else -> null
+val requestedGradleTasks =
+    gradle.startParameter.taskNames.map { taskName ->
+        taskName.substringAfterLast(':').lowercase()
     }
-}.toSet()
+val requestedAndroidDistributions =
+    requestedGradleTasks
+        .mapNotNull { taskName ->
+            when {
+                "playstore" in taskName -> "playstore"
+                "full" in taskName -> "full"
+                else -> null
+            }
+        }.toSet()
 require(requestedAndroidDistributions.size <= 1) {
     "Build Android full and playstore distributions separately, or set -Pnuvio.android.distribution=full|playstore."
 }
-val configuredAndroidDistribution = providers.gradleProperty("nuvio.android.distribution").orNull
-    ?: supabaseProps.getProperty("NUVIO_ANDROID_DISTRIBUTION")
-val isAmbiguousAndroidPackageTask = requestedGradleTasks.any { taskName ->
-    taskName == "build" ||
-        taskName.startsWith("assemble") ||
-        taskName.startsWith("bundle")
-} && requestedAndroidDistributions.isEmpty()
+val configuredAndroidDistribution =
+    providers.gradleProperty("nuvio.android.distribution").orNull
+        ?: supabaseProps.getProperty("NUVIO_ANDROID_DISTRIBUTION")
+val isAmbiguousAndroidPackageTask =
+    requestedGradleTasks.any { taskName ->
+        taskName == "build" ||
+            taskName.startsWith("assemble") ||
+            taskName.startsWith("bundle")
+    } && requestedAndroidDistributions.isEmpty()
 require(configuredAndroidDistribution != null || !isAmbiguousAndroidPackageTask) {
     "Set -Pnuvio.android.distribution=full|playstore for aggregate Android assemble/bundle tasks."
 }
-val androidDistribution = (
-    configuredAndroidDistribution
-        ?: requestedAndroidDistributions.singleOrNull()
-        ?: "playstore"
+val androidDistribution =
+    (
+        configuredAndroidDistribution
+            ?: requestedAndroidDistributions.singleOrNull()
+            ?: "playstore"
     ).trim().lowercase()
 require(androidDistribution == "playstore" || androidDistribution == "full") {
     "nuvio.android.distribution must be 'playstore' or 'full'."
 }
-val androidDistributionSourceDir = if (androidDistribution == "full") {
-    "src/androidFull/kotlin"
-} else {
-    "src/androidPlaystore/kotlin"
-}
-val runtimeLocalProperties = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) {
-        file.inputStream().use(::load)
+val androidDistributionSourceDir =
+    if (androidDistribution == "full") {
+        "src/androidFull/kotlin"
+    } else {
+        "src/androidPlaystore/kotlin"
     }
-}
+val runtimeLocalProperties =
+    Properties().apply {
+        val file = rootProject.file("local.properties")
+        if (file.exists()) {
+            file.inputStream().use(::load)
+        }
+    }
 
-fun runtimeConfigValue(key: String, fallback: String = ""): String =
+fun runtimeConfigValue(
+    key: String,
+    fallback: String = "",
+): String =
     runtimeLocalProperties.getProperty(key)?.trim()?.takeIf { it.isNotBlank() }
-        ?: providers.environmentVariable(key).orNull?.trim()?.takeIf { it.isNotBlank() }
+        ?: providers
+            .environmentVariable(key)
+            .orNull
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
         ?: fallback
 
-fun runtimeConfigBoolean(key: String, default: Boolean): Boolean =
+fun runtimeConfigBoolean(
+    key: String,
+    default: Boolean,
+): Boolean =
     when (runtimeConfigValue(key).lowercase()) {
         "1", "true", "yes", "y", "on" -> true
         "0", "false", "no", "n", "off" -> false
         else -> default
     }
 
-val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generateRuntimeConfigs") {
-    outputDir.set(generatedRuntimeConfigDir)
-    localPropertiesFile.set(rootProject.layout.projectDirectory.file("local.properties"))
-    appVersionName.set(releaseAppVersionName)
-    appVersionCode.set(releaseAppVersionCode)
-    supabaseUrl.set(runtimeConfigValue("NUVIO_SUPABASE_URL"))
-    supabaseAnonKey.set(runtimeConfigValue("NUVIO_SUPABASE_ANON_KEY"))
-    supabaseFallbackUrl.set(runtimeConfigValue("NUVIO_SUPABASE_FALLBACK_URL"))
-    sentryDsn.set(runtimeConfigValue("SENTRY_DSN"))
-    tmdbApiKey.set(runtimeConfigValue("TMDB_API_KEY"))
-    sentryEnvironment.set(
-        when {
-            requestedGradleTasks.any { "benchmark" in it } -> "benchmark"
-            requestedGradleTasks.any { "debug" in it } -> "debug"
-            else -> "production"
-        }
-    )
-}
+val generateRuntimeConfigs =
+    tasks.register<GenerateRuntimeConfigsTask>("generateRuntimeConfigs") {
+        outputDir.set(generatedRuntimeConfigDir)
+        localPropertiesFile.set(rootProject.layout.projectDirectory.file("local.properties"))
+        appVersionName.set(releaseAppVersionName)
+        appVersionCode.set(releaseAppVersionCode)
+        supabaseUrl.set(runtimeConfigValue("KESTREL_SUPABASE_URL", runtimeConfigValue("NUVIO_SUPABASE_URL")))
+        supabaseAnonKey.set(runtimeConfigValue("KESTREL_SUPABASE_ANON_KEY", runtimeConfigValue("NUVIO_SUPABASE_ANON_KEY")))
+        supabaseFallbackUrl.set(runtimeConfigValue("KESTREL_SUPABASE_FALLBACK_URL", runtimeConfigValue("NUVIO_SUPABASE_FALLBACK_URL")))
+        sentryDsn.set(runtimeConfigValue("KESTREL_SENTRY_DSN", runtimeConfigValue("SENTRY_DSN")))
+        tmdbApiKey.set(runtimeConfigValue("KESTREL_TMDB_API_KEY", runtimeConfigValue("TMDB_API_KEY")))
+        brandName.set(brandNameValue)
+        brandAppId.set(brandAppIdValue)
+        brandScheme.set(brandSchemeValue)
+        brandServiceId.set(brandServiceIdValue)
+        brandWebsiteUrl.set(runtimeConfigValue("KESTREL_WEBSITE_URL", brandProperty("websiteUrl")))
+        brandTermsUrl.set(
+            runtimeConfigValue(
+                "KESTREL_TERMS_URL",
+                brandProperty("termsUrl", runtimeConfigValue("KESTREL_WEBSITE_URL", brandProperty("websiteUrl"))),
+            ),
+        )
+        brandPrivacyUrl.set(
+            runtimeConfigValue(
+                "KESTREL_PRIVACY_URL",
+                brandProperty("privacyUrl", runtimeConfigValue("KESTREL_WEBSITE_URL", brandProperty("websiteUrl"))),
+            ),
+        )
+        brandFaqUrl.set(runtimeConfigValue("KESTREL_FAQ_URL", brandProperty("faqUrl")))
+        brandGithubOwner.set(runtimeConfigValue("KESTREL_GITHUB_OWNER", brandProperty("githubOwner")))
+        brandGithubRepo.set(runtimeConfigValue("KESTREL_GITHUB_REPO", brandProperty("githubRepo")))
+        brandAsrModelBaseUrl.set(
+            runtimeConfigValue(
+                "KESTREL_ASR_MODEL_BASE_URL",
+                brandProperty("asrModelBaseUrl", "https://github.com/NuvioMedia/speech-models/releases/download/"),
+            ),
+        )
+        sentryEnvironment.set(
+            when {
+                requestedGradleTasks.any { "benchmark" in it } -> "benchmark"
+                requestedGradleTasks.any { "debug" in it } -> "debug"
+                else -> "production"
+            },
+        )
+    }
 
 tasks.withType<KotlinCompilationTask<*>>().configureEach {
     dependsOn(generateRuntimeConfigs)
@@ -360,12 +504,19 @@ abstract class DownloadAudioSyncRuntimeTask : DefaultTask() {
         val partial = File(aar.path + ".part")
         val url = URI("https://github.com/k2-fsa/sherpa-onnx/releases/download/v${version.get()}/sherpa-onnx-${version.get()}.aar")
         try {
-            url.toURL().openConnection().apply {
-                connectTimeout = 30_000
-                readTimeout = 60_000
-            }.getInputStream().use { input -> partial.outputStream().use { input.copyTo(it) } }
-            val digest = MessageDigest.getInstance("SHA-256")
-                .digest(partial.readBytes()).joinToString("") { "%02x".format(it) }
+            url
+                .toURL()
+                .openConnection()
+                .apply {
+                    connectTimeout = 30_000
+                    readTimeout = 60_000
+                }.getInputStream()
+                .use { input -> partial.outputStream().use { input.copyTo(it) } }
+            val digest =
+                MessageDigest
+                    .getInstance("SHA-256")
+                    .digest(partial.readBytes())
+                    .joinToString("") { "%02x".format(it) }
             check(digest == sha256.get()) { "Checksum mismatch for $url" }
             Files.move(partial.toPath(), aar.toPath(), StandardCopyOption.REPLACE_EXISTING)
         } finally {
@@ -379,21 +530,33 @@ abstract class DownloadAudioSyncRuntimeTask : DefaultTask() {
 val sherpaOnnxVersion = "1.13.8"
 val sherpaOnnxSha256 = "633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96"
 val sherpaOnnxAar = layout.buildDirectory.file("audio-sync/sherpa-onnx-$sherpaOnnxVersion.aar")
-val downloadAudioSyncRuntime = tasks.register<DownloadAudioSyncRuntimeTask>("downloadAudioSyncRuntime") {
-    version.set(sherpaOnnxVersion)
-    sha256.set(sherpaOnnxSha256)
-    outputFile.set(sherpaOnnxAar)
-}
+val downloadAudioSyncRuntime =
+    tasks.register<DownloadAudioSyncRuntimeTask>("downloadAudioSyncRuntime") {
+        version.set(sherpaOnnxVersion)
+        sha256.set(sherpaOnnxSha256)
+        outputFile.set(sherpaOnnxAar)
+    }
 
 kotlin {
     android {
         namespace = "com.nuvio.app"
         compileSdk {
-            version = release(libs.versions.android.compileSdk.get().toInt()) {
-                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
-            }
+            version =
+                release(
+                    libs.versions.android.compileSdk
+                        .get()
+                        .toInt(),
+                ) {
+                    minorApiLevel =
+                        libs.versions.android.compileSdkMinor
+                            .get()
+                            .toInt()
+                }
         }
-        minSdk = libs.versions.android.minSdk.get().toInt()
+        minSdk =
+            libs.versions.android.minSdk
+                .get()
+                .toInt()
         androidResources.enable = true
         withHostTest { isIncludeAndroidResources = true }
 
@@ -401,18 +564,20 @@ kotlin {
             jvmTarget.set(JvmTarget.JVM_11)
         }
     }
-    
-    val iosTargets = listOf(
-        iosArm64(),
-        iosSimulatorArm64()
-    )
+
+    val iosTargets =
+        listOf(
+            iosArm64(),
+            iosSimulatorArm64(),
+        )
 
     iosTargets.forEach { iosTarget ->
-        val nuvioEngineSlice = if (iosTarget.name == "iosArm64") {
-            "ios-arm64"
-        } else {
-            "ios-arm64_x86_64-simulator"
-        }
+        val nuvioEngineSlice =
+            if (iosTarget.name == "iosArm64") {
+                "ios-arm64"
+            } else {
+                "ios-arm64_x86_64-simulator"
+            }
         val nuvioEngineSliceDirectory = nuvioEngineAppleFramework.resolve(nuvioEngineSlice)
         val nuvioUsenetSliceDirectory = nuvioUsenetAppleFramework.resolve(nuvioEngineSlice)
         iosTarget.compilations.getByName("main") {
@@ -469,9 +634,12 @@ kotlin {
                 linkerOpts(
                     "-lc++",
                     "-lresolv",
-                    "-framework", "Security",
-                    "-framework", "SystemConfiguration",
-                    "-framework", "CoreFoundation",
+                    "-framework",
+                    "Security",
+                    "-framework",
+                    "SystemConfiguration",
+                    "-framework",
+                    "CoreFoundation",
                 )
             }
         }
@@ -487,7 +655,7 @@ kotlin {
             }
         }
     }
-    
+
     sourceSets {
         val commonMain by getting {
             kotlin.srcDir(generatedRuntimeConfigDir)

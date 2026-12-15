@@ -43,7 +43,7 @@ class SimklPkceTest {
     fun `authorization URL uses browser host and exact S256 method`() {
         val url = buildSimklAuthorizationUrl(
             clientId = "client id",
-            redirectUri = "nuvio://auth/simkl",
+            redirectUri = "kestrel://auth/simkl",
             appName = "nuvio",
             appVersion = "1.2.3",
             material = SimklPkceMaterial("verifier", "challenge", "state"),
@@ -52,20 +52,20 @@ class SimklPkceTest {
         assertTrue(url.startsWith("https://simkl.com/oauth/authorize?"))
         assertTrue("client_id=client+id" in url || "client_id=client%20id" in url)
         assertTrue("code_challenge_method=S256" in url)
-        assertTrue("redirect_uri=nuvio%3A%2F%2Fauth%2Fsimkl" in url)
+        assertTrue("redirect_uri=kestrel%3A%2F%2Fauth%2Fsimkl" in url)
     }
 
     @Test
     fun `callback parser rejects other routes and missing state`() {
         assertIs<SimklAuthCallback.NotSimkl>(
-            parseSimklAuthCallback("nuvio://auth/trakt?code=a&state=b", "nuvio://auth/simkl"),
+            parseSimklAuthCallback("kestrel://auth/trakt?code=a&state=b", "kestrel://auth/simkl"),
         )
         assertIs<SimklAuthCallback.Invalid>(
-            parseSimklAuthCallback("nuvio://auth/simkl?code=a", "nuvio://auth/simkl"),
+            parseSimklAuthCallback("kestrel://auth/simkl?code=a", "kestrel://auth/simkl"),
         )
         assertEquals(
             SimklAuthCallback.AuthorizationCode(code = "a", state = "b"),
-            parseSimklAuthCallback("nuvio://auth/simkl?code=a&state=b", "nuvio://auth/simkl"),
+            parseSimklAuthCallback("kestrel://auth/simkl?code=a&state=b", "kestrel://auth/simkl"),
         )
     }
 

@@ -84,7 +84,7 @@ internal class MediaBrowserClient(
     fun authorizationHeaders(token: String): Map<String, String> = mapOf(authorizationHeader to authorizationValue(token))
 
     fun authorizationValue(token: String?): String = buildString {
-        append("MediaBrowser Client=\"Nuvio\", Device=\"")
+        append("MediaBrowser Client=\"${com.nuvio.app.core.brand.BrandConfig.NAME}\", Device=\"")
         append(getPlatform().name.headerValue())
         append("\", DeviceId=\"")
         append(deviceId.headerValue())

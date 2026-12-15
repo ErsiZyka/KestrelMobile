@@ -2,6 +2,7 @@ package com.nuvio.app.features.party
 
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
+import com.nuvio.app.core.brand.BrandConfig
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.sync.AppForegroundMonitor
@@ -692,7 +693,7 @@ object PartyRepository {
         )
     }
 
-    private const val DEFAULT_NAME = "Nuvio"
+    private val DEFAULT_NAME = BrandConfig.NAME
     private val COLOR_PATTERN = Regex("^#[0-9A-Fa-f]{6}$")
     private val HEARTBEAT_INTERVAL = 2.minutes
     private val PERSIST_DELAY = 1.5.seconds
@@ -711,8 +712,14 @@ fun isValidPartyCode(input: String): Boolean = normalizePartyCode(input).length 
 fun formatPartyCode(code: String): String =
     normalizePartyCode(code).let { if (it.length == PARTY_CODE_LENGTH) "${it.take(3)} ${it.drop(3)}" else it }
 
-fun partyInviteLink(code: String): String =
-    if (ServerConfigurationRepository.active.value.isCustom) "nuvio://party/$code" else "https://nuvio.tv/party/$code"
+fun partyInviteLink(code: String): String {
+    val webHost = BrandConfig.webHost
+    return if (ServerConfigurationRepository.active.value.isCustom || webHost.isBlank()) {
+        "${BrandConfig.URL_SCHEME}://party/$code"
+    } else {
+        "${BrandConfig.WEBSITE_URL.trimEnd('/')}/party/$code"
+    }
+}
 
 const val PARTY_CODE_LENGTH = 6
 private const val PARTY_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"

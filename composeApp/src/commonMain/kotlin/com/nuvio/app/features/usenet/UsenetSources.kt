@@ -1,5 +1,6 @@
 package com.nuvio.app.features.usenet
 
+import com.nuvio.app.core.brand.BrandConfig
 import com.nuvio.app.core.build.AppVersionConfig
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -10,7 +11,7 @@ import kotlinx.serialization.Serializable
  * follows every update.
  */
 internal val NUVIO_USER_AGENT: String
-    get() = "Nuvio/${AppVersionConfig.VERSION_NAME.ifBlank { "dev" }}"
+    get() = "${BrandConfig.NAME}/${AppVersionConfig.VERSION_NAME.ifBlank { "dev" }}"
 
 internal const val USER_AGENT = "User-Agent"
 
