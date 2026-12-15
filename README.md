@@ -127,6 +127,21 @@ Screenshots: [`home`](Docs/audit/screenshots/kestrel_cinematic_home_release.png)
 [`Settings`](Docs/audit/screenshots/kestrel_profile_settings_entry.png),
 [`auth`](Docs/audit/screenshots/kestrel_cinematic_auth.png).
 
+### Battery, memory & freeze hardening (kestrel.5)
+
+- Player audio focus: transient-focus auto-resume is invalidated on lifecycle stop, user/now-playing pause and
+  source changes for ExoPlayer and libmpv — no unexpected background playback/decoder wakeups.
+- Memory: notification artwork bounded to 8 MB / 6 s and sampled to ≤1024 px; TMDB and Details metadata caches
+  are LRU-bounded (128 heavy enrichment / 32–48 per category / 24 Details entries); subtitle cache files are
+  content-addressed per source URL, recency-protected and no longer hand private `file:` URIs to external players.
+- Freezes/startup: `VodCache` no longer opens its database/cache directory during Compose composition; download
+  progress persistence is throttled (2 s) with no-op writes skipped; network probes are serialized with a 20 s
+  freshness window and delayed refresh is cancelled in background; membership verification runs only in foreground;
+  subtitle-font picker does disk work on IO and replaces its index without delete-before-rename (fixes a host test).
+- Review assigned by GPT-6.3 Astra medium: [`Docs/audit/astra-perf-review.md`](Docs/audit/astra-perf-review.md)
+  (P1/P2 task list + implementation status). Full suite: 2,942 tests, failures reduced from 7 to 6 pre-existing
+  download/subtitle host fixtures, 0 new regressions.
+
 ### Home customization, Settings & Sources (kestrel.4)
 
 - **Customize Home**: a tune button in the hero (and a prominent "Customize Home" entry in Settings) opens

@@ -43,7 +43,11 @@ class SettingsPagesTest {
     @BeforeTest
     fun initialize() {
         val context = RuntimeEnvironment.getApplication()
-        context.getSharedPreferences("nuvio_player_settings", Context.MODE_PRIVATE).edit().clear().commit()
+        context
+            .getSharedPreferences("nuvio_player_settings", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
         PlayerSettingsStorage.initialize(context)
         PlayerSettingsRepository.clearLocalState()
         ThemeSettingsStorage.initialize(context)
@@ -245,16 +249,17 @@ class SettingsPagesTest {
         var entries = emptyList<SettingsSearchEntry>()
         compose.setContent {
             NuvioTheme {
-                entries = settingsSearchEntries(
-                    isTablet = false,
-                    pluginsEnabled = true,
-                    supportersContributorsPageEnabled = true,
-                    accountDeletionEnabled = true,
-                    personalMediaAddonCopyEnabled = true,
-                    liquidGlassNativeTabBarSupported = true,
-                    switchProfileAvailable = true,
-                    checkForUpdatesAvailable = true,
-                )
+                entries =
+                    settingsSearchEntries(
+                        isTablet = false,
+                        pluginsEnabled = true,
+                        supportersContributorsPageEnabled = true,
+                        accountDeletionEnabled = true,
+                        personalMediaAddonCopyEnabled = true,
+                        liquidGlassNativeTabBarSupported = true,
+                        switchProfileAvailable = true,
+                        checkForUpdatesAvailable = true,
+                    )
             }
         }
         compose.runOnIdle {

@@ -2,6 +2,7 @@ package com.nuvio.app.core.network
 
 import androidx.compose.runtime.Composable
 import com.nuvio.app.features.addons.httpRequestRaw
+import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -12,6 +13,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.details_check_connection
 import nuvio.composeapp.generated.resources.details_servers_unreachable
@@ -61,16 +65,18 @@ object NetworkStatusRepository {
     private const val FOREGROUND_FAILURE_CONFIRM_DELAY_MS = 2_000L
     private const val PUBLIC_PROBE_PRIMARY = "https://www.gstatic.com/generate_204"
     private const val PUBLIC_PROBE_FALLBACK = "https://cloudflare.com/cdn-cgi/trace"
+    private const val PROBE_FRESHNESS_WINDOW_SECONDS = 20
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _uiState = MutableStateFlow(NetworkStatusUiState())
     val uiState: StateFlow<NetworkStatusUiState> = _uiState.asStateFlow()
 
     private var started = false
-    private var probeInFlight = false
-    private var pendingProbeAfterCurrent = false
-    private var pendingProbeConfirmFailures = false
+    private val probeInFlight = atomic(false)
+    private val pendingProbeAfterCurrent = atomic(false)
+    private val pendingProbeConfirmFailures = atomic(false)
     private var foregroundRefreshJob: Job? = null
+    private val lastProbeCompletedAt = atomic<TimeMark?>(null)
 
     fun ensureStarted() {
         if (started) return
@@ -83,31 +89,53 @@ object NetworkStatusRepository {
         foregroundRefreshJob?.cancel()
         foregroundRefreshJob = scope.launch {
             delay(FOREGROUND_REFRESH_DELAY_MS)
+            // A recent successful startup/foreground probe makes this delayed refresh redundant.
+            if (lastProbeCompletedAt.value?.elapsedNow()?.let { it < PROBE_FRESHNESS_WINDOW_SECONDS.seconds } == true) {
+                return@launch
+            }
             requestRefresh(force = true, confirmFailures = true)
         }
     }
 
+    /** Cancel delayed foreground work when the app goes to background. */
+    fun onAppBackground() {
+        foregroundRefreshJob?.cancel()
+        foregroundRefreshJob = null
+    }
+
     fun requestRefresh(force: Boolean = false, confirmFailures: Boolean = false) {
         if (!started) started = true
-        if (probeInFlight) {
+        // Admission is claimed synchronously, so concurrent callers cannot launch two probes.
+        if (!probeInFlight.compareAndSet(false, true)) {
             if (force) {
-                pendingProbeAfterCurrent = true
-                pendingProbeConfirmFailures = pendingProbeConfirmFailures || confirmFailures
+                pendingProbeAfterCurrent.value = true
+                if (confirmFailures) pendingProbeConfirmFailures.value = true
             }
             return
         }
 
         scope.launch {
             var nextConfirmFailures = confirmFailures
-            do {
-                val runConfirmFailures = nextConfirmFailures || pendingProbeConfirmFailures
-                nextConfirmFailures = false
-                pendingProbeAfterCurrent = false
-                pendingProbeConfirmFailures = false
-                probeInFlight = true
-                runProbe(confirmFailures = runConfirmFailures)
-                probeInFlight = false
-            } while (pendingProbeAfterCurrent)
+            try {
+                while (true) {
+                    val runConfirmFailures = nextConfirmFailures || pendingProbeConfirmFailures.value
+                    nextConfirmFailures = false
+                    pendingProbeAfterCurrent.value = false
+                    pendingProbeConfirmFailures.value = false
+                    runProbe(confirmFailures = runConfirmFailures)
+                    lastProbeCompletedAt.value = TimeSource.Monotonic.markNow()
+                    if (!pendingProbeAfterCurrent.value) break
+                }
+            } finally {
+                probeInFlight.value = false
+                if (pendingProbeAfterCurrent.value) {
+                    val followUpConfirm = pendingProbeConfirmFailures.value
+                    pendingProbeAfterCurrent.value = false
+                    pendingProbeConfirmFailures.value = false
+                    // A forced request arrived during the final check: run at most one follow-up.
+                    requestRefresh(force = true, confirmFailures = followUpConfirm)
+                }
+            }
         }
     }
 

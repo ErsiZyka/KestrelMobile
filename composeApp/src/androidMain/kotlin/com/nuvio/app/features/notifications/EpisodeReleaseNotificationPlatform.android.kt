@@ -32,13 +32,20 @@ import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.http.contentLength
+import io.ktor.http.isSuccess
+import io.ktor.utils.io.readAvailable
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal actual object EpisodeReleaseNotificationPlatform {
     private const val permissionRequestCode = 4607
@@ -51,6 +58,9 @@ internal actual object EpisodeReleaseNotificationPlatform {
     internal const val workerBodyKey = "body"
     internal const val workerDeepLinkKey = "deep_link"
     internal const val workerBackdropUrlKey = "backdrop_url"
+    private const val BACKDROP_TIMEOUT_MS = 6_000L
+    private const val MAX_BACKDROP_BYTES = 8L * 1024L * 1024L
+    private const val MAX_BACKDROP_EDGE_PX = 1024
 
     private var appContext: Context? = null
     private var currentActivity: ComponentActivity? = null
@@ -227,10 +237,50 @@ internal actual object EpisodeReleaseNotificationPlatform {
 
     internal suspend fun loadBackdropBitmap(backdropUrl: String?): Bitmap? {
         val imageUrl = backdropUrl?.trim().takeUnless { it.isNullOrEmpty() } ?: return null
-        return runCatching {
-            val bytes: ByteArray = httpClient.get(imageUrl).body()
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-        }.getOrNull()
+        return try {
+            withTimeoutOrNull(BACKDROP_TIMEOUT_MS) {
+                val response = httpClient.get(imageUrl)
+                if (!response.status.isSuccess()) return@withTimeoutOrNull null
+                val contentLength = response.contentLength()
+                if (contentLength != null && contentLength > MAX_BACKDROP_BYTES) return@withTimeoutOrNull null
+                val bytes = readBoundedBackdropBytes(response.bodyAsChannel()) ?: return@withTimeoutOrNull null
+                decodeSampledBackdrop(bytes.toByteArray(), MAX_BACKDROP_EDGE_PX)
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private suspend fun readBoundedBackdropBytes(channel: io.ktor.utils.io.ByteReadChannel): ByteArrayOutputStream? {
+        val output = ByteArrayOutputStream(64 * 1024)
+        val buffer = ByteArray(16 * 1024)
+        var total = 0L
+        while (true) {
+            val read = channel.readAvailable(buffer, 0, buffer.size)
+            if (read == -1) break
+            if (read == 0) continue
+            total += read
+            if (total > MAX_BACKDROP_BYTES) return null
+            output.write(buffer, 0, read)
+        }
+        return output
+    }
+
+    private fun decodeSampledBackdrop(bytes: ByteArray, maxEdgePx: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sampleSize = 1
+        while (bounds.outWidth / sampleSize > maxEdgePx || bounds.outHeight / sampleSize > maxEdgePx) {
+            sampleSize *= 2
+        }
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
     }
 
     private fun buildPendingIntent(

@@ -57,23 +57,40 @@ internal object VodCache {
         sizeMb: Int,
     ): DataSource.Factory {
         if (!enabled || !shouldCache(url)) return upstream
+        val appContext = context.applicationContext
+        // Do not touch the disk/cache database during composition: resolve the cache lazily when
+        // the player's loader first creates its data source (off the UI thread).
+        return DataSource.Factory {
+            val cachedFactory = obtainCachedFactory(appContext, upstream, sizeMode, sizeMb)
+            if (cachedFactory != null) {
+                BufferedReadDataSource(cachedFactory.createDataSource())
+            } else {
+                upstream.createDataSource()
+            }
+        }
+    }
+
+    private fun obtainCachedFactory(
+        appContext: Context,
+        upstream: DataSource.Factory,
+        sizeMode: VodCacheSizeMode,
+        sizeMb: Int,
+    ): DataSource.Factory? {
         pendingEviction?.cancel()
         pendingEviction = null
         evictor?.resetTrimAnchor()
-        val appContext = context.applicationContext
         val maxBytes = VodCacheSizing.resolveMaxBytes(
             mode = sizeMode,
             manualSizeMb = sizeMb,
             reclaimableBytes = appContext.cacheDir.usableSpace.coerceAtLeast(0L) + currentSpaceBytes(),
         )
         if (maxBytes <= 0L || disabledForSession) {
-            Log.i(TAG, "inactive enabled=$enabled maxBytes=$maxBytes")
-            return upstream
+            Log.i(TAG, "inactive enabled=true maxBytes=$maxBytes")
+            return null
         }
-        val cache = obtain(appContext, maxBytes) ?: return upstream
+        val cache = obtain(appContext, maxBytes) ?: return null
         Log.i(TAG, "active capMb=${maxBytes / (1024L * 1024L)} mode=$sizeMode")
-        val cached = cacheFactory(upstream, cache)
-        return DataSource.Factory { BufferedReadDataSource(cached.createDataSource()) }
+        return cacheFactory(upstream, cache)
     }
 
     fun evictCachedSession() {

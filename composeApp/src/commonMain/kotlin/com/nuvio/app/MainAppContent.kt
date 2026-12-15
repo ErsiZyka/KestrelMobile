@@ -691,6 +691,7 @@ internal fun MainAppContent(
                     AppVisibility.Background -> {
                         // The engine stops unless a session plays; a player in the background keeps it.
                         UsenetRepository.onAppBackgrounded()
+                        NetworkStatusRepository.onAppBackground()
                         SyncManager.stopPeriodicNuvioSyncPull()
                     }
                 }

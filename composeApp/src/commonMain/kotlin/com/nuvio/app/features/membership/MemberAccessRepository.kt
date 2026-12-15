@@ -3,6 +3,8 @@ package com.nuvio.app.features.membership
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.sync.AppForegroundMonitor
+import com.nuvio.app.core.sync.AppVisibility
 import com.nuvio.app.core.time.EpisodeReleaseDatePlatform
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -14,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -43,9 +46,14 @@ object MemberAccessRepository {
                 .collectLatest(::loadAccess)
         }
         scope.launch {
-            while (true) {
-                delay(VerificationIntervalMs)
-                refreshIfStale()
+            // Only run the periodic stale membership check while the app is in the foreground:
+            // a resident background process must not perform periodic verification network work.
+            AppForegroundMonitor.events().flowOn(Dispatchers.Main).collectLatest { visibility ->
+                if (visibility != AppVisibility.Foreground) return@collectLatest
+                while (true) {
+                    delay(VerificationIntervalMs)
+                    refreshIfStale()
+                }
             }
         }
     }

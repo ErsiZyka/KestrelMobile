@@ -70,8 +70,13 @@ suspend fun prepareExternalPlayerLaunch(
             if (subtitles != null) {
                 onOverlayMessage(getString(Res.string.player_external_downloading_subtitles))
                 val cachedSubtitles = SubtitleCacheProvider.cacheForExternalPlayer(subtitles)
-                // Fallback: use original URLs if caching fails
-                cachedSubtitles ?: subtitles
+                // Fallback: only forward URLs the external player can actually open. Never hand a
+                // private file: URI to another app (ClipData grants do not apply to file URLs).
+                cachedSubtitles ?: subtitles.filter { subtitle ->
+                    subtitle.url.startsWith("http://", ignoreCase = true) ||
+                        subtitle.url.startsWith("https://", ignoreCase = true) ||
+                        subtitle.url.startsWith("content://", ignoreCase = true)
+                }
             } else {
                 null
             }

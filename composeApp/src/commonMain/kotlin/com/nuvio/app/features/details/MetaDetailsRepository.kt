@@ -41,6 +41,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
 
+private const val META_CACHE_MAX_ENTRIES = 24
+
 object MetaDetailsRepository {
     private data class CachedMetaEntry(
         val baseMeta: MetaDetails,
@@ -53,7 +55,19 @@ object MetaDetailsRepository {
     private val _uiState = MutableStateFlow(MetaDetailsUiState())
     val uiState: StateFlow<MetaDetailsUiState> = _uiState.asStateFlow()
     private var activeRequestKey: String? = null
-    private val cachedMetaByRequestKey = mutableMapOf<String, CachedMetaEntry>()
+    private val cachedMetaByRequestKey: MutableMap<String, CachedMetaEntry> =
+        object : LinkedHashMap<String, CachedMetaEntry>(16, 0.75f, true) {
+            override fun put(key: String, value: CachedMetaEntry): CachedMetaEntry? {
+                val previous = super.put(key, value)
+                while (size > META_CACHE_MAX_ENTRIES) {
+                    val iterator = entries.iterator()
+                    if (!iterator.hasNext()) break
+                    iterator.next()
+                    iterator.remove()
+                }
+                return previous
+            }
+        }
 
     fun load(type: String, id: String) {
         log.d { "load() called — type=$type id=$id" }
@@ -431,7 +445,8 @@ object MetaDetailsRepository {
             fallbackItemType = fallbackItemType,
         )
 
-        cachedMetaByRequestKey[requestKey] = cachedMetaByRequestKey[requestKey]
+        val existing = cachedMetaByRequestKey[requestKey]
+        cachedMetaByRequestKey[requestKey] = existing
             ?.copy(
                 metaScreenMeta = enrichedMeta,
                 metaScreenSettingsFingerprint = settingsFingerprint,

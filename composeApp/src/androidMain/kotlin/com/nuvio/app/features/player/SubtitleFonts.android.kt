@@ -32,9 +32,25 @@ internal actual object SubtitleFontStorage {
     actual fun write(name: String, bytes: ByteArray) {
         val target = file(name)
         target.parentFile?.mkdirs()
-        val temporary = File(target.path + ".tmp")
+        val temporary = File(target.path + ".tmp-${System.nanoTime()}")
         temporary.writeBytes(bytes)
-        check(temporary.renameTo(target))
+        if (temporary.renameTo(target)) return
+        // Some filesystems (e.g. Windows in host tests) cannot rename over an existing file.
+        // Move the old target aside first and restore it if the replacement fails; never delete
+        // the only copy before the new index is in place.
+        val backup = File(target.path + ".bak")
+        backup.delete()
+        if (target.exists() && !target.renameTo(backup)) {
+            temporary.delete()
+            error("Unable to prepare subtitle font index replacement")
+        }
+        if (temporary.renameTo(target)) {
+            backup.delete()
+            return
+        }
+        if (backup.exists()) backup.renameTo(target)
+        temporary.delete()
+        error("Unable to replace subtitle font index")
     }
 
     actual fun remove(name: String) { file(name).delete() }

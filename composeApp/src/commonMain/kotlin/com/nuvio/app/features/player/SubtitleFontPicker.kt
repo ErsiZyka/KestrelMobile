@@ -13,9 +13,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +26,9 @@ import com.nuvio.app.core.ui.DialogButton
 import com.nuvio.app.core.ui.DialogButtons
 import com.nuvio.app.core.ui.DialogOption
 import com.nuvio.app.core.ui.DialogSurface
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -33,19 +38,27 @@ internal fun subtitleFontLabel(id: String, fonts: List<SubtitleFont>? = null): S
     "serif" -> stringResource(Res.string.subtitle_font_serif)
     "mono" -> stringResource(Res.string.subtitle_font_mono)
     "default" -> stringResource(Res.string.subtitle_font_default)
-    else -> (fonts ?: remember(id) { SubtitleFonts.installed() }).find { it.id == id }?.name
+    else -> fonts.orEmpty().find { it.id == id }?.name
         ?: stringResource(Res.string.subtitle_font_default)
 }
 
 @Composable
 internal fun SubtitleFontPicker(selectedId: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
-    var fonts by remember { mutableStateOf(SubtitleFonts.installed()) }
+    var fonts by remember { mutableStateOf<List<SubtitleFont>?>(null) }
     var importFailed by remember { mutableStateOf(false) }
+    var removeFailed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        fonts = withContext(Dispatchers.IO) { SubtitleFonts.installed() }
+    }
     val importFont = rememberSubtitleFontImporter { result ->
         importFailed = result.isFailure
-        result.getOrNull()?.let {
-            fonts = SubtitleFonts.installed()
-            onSelect(it.id)
+        result.getOrNull()?.let { imported ->
+            if (importFailed) removeFailed = false
+            scope.launch {
+                fonts = withContext(Dispatchers.IO) { SubtitleFonts.installed() }
+                onSelect(imported.id)
+            }
         }
     }
     DialogSurface(onDismissRequest = onDismiss, title = stringResource(Res.string.subtitle_font)) {
@@ -61,7 +74,7 @@ internal fun SubtitleFontPicker(selectedId: String, onSelect: (String) -> Unit, 
                     leading = { Text("Aa", fontFamily = rememberSubtitleFontFamily(id)) },
                 )
             }
-            fonts.forEach { font ->
+            fonts.orEmpty().forEach { font ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     DialogOption(
                         text = font.name,
@@ -71,15 +84,24 @@ internal fun SubtitleFontPicker(selectedId: String, onSelect: (String) -> Unit, 
                         leading = { Text("Aa", fontFamily = rememberSubtitleFontFamily(font.id)) },
                     )
                     IconButton(onClick = {
-                        SubtitleFonts.remove(font.id)
-                        fonts = SubtitleFonts.installed()
-                        if (selectedId == font.id) onSelect("default")
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                runCatching { SubtitleFonts.remove(font.id) }
+                            }
+                            if (result.isSuccess) {
+                                removeFailed = false
+                                fonts = withContext(Dispatchers.IO) { SubtitleFonts.installed() }
+                                if (selectedId == font.id) onSelect("default")
+                            } else {
+                                removeFailed = true
+                            }
+                        }
                     }) {
                         Icon(Icons.Rounded.DeleteOutline, stringResource(Res.string.subtitle_font_remove, font.name))
                     }
                 }
             }
-            if (selectedId !in BuiltInSubtitleFonts && fonts.none { it.id == selectedId }) {
+            if (selectedId !in BuiltInSubtitleFonts && fonts.orEmpty().none { it.id == selectedId }) {
                 Text(stringResource(Res.string.subtitle_font_missing), style = MaterialTheme.typography.bodySmall)
             }
             Text(
@@ -90,6 +112,13 @@ internal fun SubtitleFontPicker(selectedId: String, onSelect: (String) -> Unit, 
             if (importFailed) {
                 Text(
                     stringResource(Res.string.subtitle_font_import_error),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (removeFailed) {
+                Text(
+                    stringResource(Res.string.subtitle_font_remove_error),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                 )

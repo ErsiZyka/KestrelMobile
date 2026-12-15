@@ -2626,6 +2626,7 @@
     <string name="subtitle_font_mono">Monospace</string>
     <string name="subtitle_font_import">Import font</string>
     <string name="subtitle_font_import_hint">Choose a .ttf or .otf file, up to 10 MB. Imported fonts stay on this device.</string>
+    <string name="subtitle_font_remove_error">Could not remove the font. The previous selection was kept.</string>
     <string name="subtitle_font_import_error">Could not import this font. Choose a valid .ttf or .otf file under 10 MB.</string>
     <string name="subtitle_font_missing">Font unavailable on this device. Using the default font.</string>
     <string name="subtitle_font_remove">Remove %1$s</string>

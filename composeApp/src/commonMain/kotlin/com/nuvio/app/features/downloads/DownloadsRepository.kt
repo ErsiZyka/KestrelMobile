@@ -25,8 +25,10 @@ object DownloadsRepository {
     val hasUnseenCompleted: StateFlow<Boolean> = _hasUnseenCompleted.asStateFlow()
 
     private val activeHandles = mutableMapOf<String, DownloadsTaskHandle>()
+    private val lastProgressPersistAtMs = mutableMapOf<String, Long>()
     private var hasLoaded = false
     private var nextDownloadOrdinal = 0L
+    private const val PROGRESS_PERSIST_INTERVAL_MS = 2_000L
 
     fun ensureLoaded() {
         if (hasLoaded) return
@@ -350,14 +352,18 @@ object DownloadsRepository {
         val handle = DownloadsPlatformDownloader.start(
             request = request,
             onProgress = { downloadedBytes, totalBytes ->
-                mutateItem(item.id) { current ->
+                val nowMs = DownloadsClock.nowEpochMs()
+                val lastPersistMs = lastProgressPersistAtMs[item.id] ?: 0L
+                val persistProgress = nowMs - lastPersistMs >= PROGRESS_PERSIST_INTERVAL_MS
+                if (persistProgress) lastProgressPersistAtMs[item.id] = nowMs
+                mutateItem(item.id, persistAfter = persistProgress) { current ->
                     if (current.status != DownloadStatus.Downloading) {
                         current
                     } else {
                         current.copy(
                             downloadedBytes = downloadedBytes.coerceAtLeast(0L),
                             totalBytes = totalBytes?.takeIf { it > 0L },
-                            updatedAtEpochMs = DownloadsClock.nowEpochMs(),
+                            updatedAtEpochMs = nowMs,
                             errorMessage = null,
                         )
                     }
@@ -407,12 +413,21 @@ object DownloadsRepository {
         activeHandles[item.id] = handle
     }
 
-    private fun mutateItem(downloadId: String, transform: (DownloadItem) -> DownloadItem) {
+    private fun mutateItem(
+        downloadId: String,
+        persistAfter: Boolean = true,
+        transform: (DownloadItem) -> DownloadItem,
+    ) {
         var changed = false
         val updated = _uiState.value.items.map { item ->
             if (item.id == downloadId) {
-                changed = true
-                transform(item)
+                val transformed = transform(item)
+                if (transformed != item) {
+                    changed = true
+                    transformed
+                } else {
+                    item
+                }
             } else {
                 item
             }
@@ -420,7 +435,7 @@ object DownloadsRepository {
 
         if (changed) {
             publish(updated)
-            persist()
+            if (persistAfter) persist()
         }
     }
 

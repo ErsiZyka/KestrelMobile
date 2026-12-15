@@ -1,6 +1,7 @@
 package com.nuvio.app.features.tmdb
 
 import co.touchlab.kermit.Logger
+import com.nuvio.app.core.concurrent.BoundedLruCache
 import com.nuvio.app.features.addons.httpGetText
 import com.nuvio.app.features.details.MetaCompany
 import com.nuvio.app.features.details.MetaDetails
@@ -36,21 +37,18 @@ object TmdbMetadataService {
     fun cachedOriginalTitle(tmdbId: String, type: String): String? {
         val mediaType = TmdbService.normalizeMediaType(type)
         val prefix = "$tmdbId:$mediaType:"
-        return synchronized(enrichmentCacheLock) {
-            enrichmentCache.entries.firstOrNull { it.key.startsWith(prefix) }?.value?.originalTitle
-        }
+        return enrichmentCache.entriesSnapshot().firstOrNull { it.first.startsWith(prefix) }?.second?.originalTitle
     }
 
-    private val enrichmentCache = mutableMapOf<String, TmdbEnrichment>()
-    private val enrichmentCacheLock = SynchronizedObject()
-    private val episodeCache = mutableMapOf<String, Map<Pair<Int, Int>, TmdbEpisodeEnrichment>>()
-    private val moreLikeThisCache = mutableMapOf<String, List<MetaPreview>>()
-    private val collectionCache = mutableMapOf<String, Pair<String?, List<MetaPreview>>>()
-    private val trailerCache = mutableMapOf<String, List<MetaTrailer>>()
-    private val personCache = mutableMapOf<String, PersonDetail>()
-    private val entityBrowseCache = mutableMapOf<String, TmdbEntityBrowseData>()
-    private val entityHeaderCache = mutableMapOf<String, TmdbEntityHeader>()
-    private val entityRailCache = mutableMapOf<String, List<MetaPreview>>()
+    private val enrichmentCache = BoundedLruCache<String, TmdbEnrichment>(128)
+    private val episodeCache = BoundedLruCache<String, Map<Pair<Int, Int>, TmdbEpisodeEnrichment>>(32)
+    private val moreLikeThisCache = BoundedLruCache<String, List<MetaPreview>>(48)
+    private val collectionCache = BoundedLruCache<String, Pair<String?, List<MetaPreview>>>(32)
+    private val trailerCache = BoundedLruCache<String, List<MetaTrailer>>(32)
+    private val personCache = BoundedLruCache<String, PersonDetail>(32)
+    private val entityBrowseCache = BoundedLruCache<String, TmdbEntityBrowseData>(32)
+    private val entityHeaderCache = BoundedLruCache<String, TmdbEntityHeader>(32)
+    private val entityRailCache = BoundedLruCache<String, List<MetaPreview>>(32)
     private val backdropCache = linkedMapOf<String, String?>()
     private val backdropCacheMutex = Mutex()
     private val backdropRequests = Semaphore(4)
@@ -935,7 +933,7 @@ object TmdbMetadataService {
     ): TmdbEnrichment? = withContext(Dispatchers.Default) {
         val normalizedLanguage = normalizeTmdbLanguage(language)
         val cacheKey = "$tmdbId:$mediaType:$normalizedLanguage"
-        synchronized(enrichmentCacheLock) { enrichmentCache[cacheKey] }?.let { return@withContext it }
+        enrichmentCache[cacheKey]?.let { return@withContext it }
 
         val numericId = tmdbId.toIntOrNull() ?: return@withContext null
         val includeImageLanguage = tmdbImageLanguages(normalizedLanguage)
@@ -1085,7 +1083,7 @@ object TmdbMetadataService {
         )
 
         if (!enrichment.hasContent()) return@withContext null
-        synchronized(enrichmentCacheLock) { enrichmentCache[cacheKey] = enrichment }
+        enrichmentCache[cacheKey] = enrichment
         enrichment
     }
 

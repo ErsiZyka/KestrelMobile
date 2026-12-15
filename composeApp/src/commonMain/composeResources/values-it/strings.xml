@@ -2532,6 +2532,7 @@
     <string name="subtitle_font_mono">Monospazio</string>
     <string name="subtitle_font_import">Importa carattere</string>
     <string name="subtitle_font_import_hint">Scegli un file .ttf o .otf, fino a 10 MB. I caratteri importati restano su questo dispositivo.</string>
+    <string name="subtitle_font_remove_error">Impossibile rimuovere il font. La selezione precedente è stata mantenuta.</string>
     <string name="subtitle_font_import_error">Impossibile importare questo carattere. Scegli un file .ttf o .otf valido inferiore a 10 MB.</string>
     <string name="subtitle_font_missing">Carattere non disponibile su questo dispositivo. Viene usato il carattere predefinito.</string>
     <string name="subtitle_font_remove">Rimuovi %1$s</string>

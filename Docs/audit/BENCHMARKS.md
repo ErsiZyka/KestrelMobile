@@ -134,3 +134,15 @@ CPU app durante il flow **3.410 ms vs 4.580 ms** baseline, PSS Home **79,9 vs 80
 - Verifica visuale emulata: Customize Home (hero + Settings), Settings root, Details, Streams con fixture a 1 provider
   (conteggi "All 1" / "Kestrel Local Test 1", header gruppo con count, prima sorgente evidenziata, Play corallo).
 - Nessuna nuova dipendenza; solo UI/Compose e 2 stringhe (EN/IT) aggiunte.
+
+
+## Battery, memory & freeze hardening (kestrel.5)
+
+- Task review: `Docs/audit/astra-perf-review.md` (GPT-6.3 Astra medium): 9 P1 + 9 P2; implementati in questo ciclo
+  PERF-02/04/06/07/08/09/11/12/16 e test `BoundedLruCacheTest`.
+- Suite completa dopo le modifiche: **2.942 test, 6 fallimenti pre-esistenti** (era 7; risolto
+  `SubtitleFontImportTest`; restano i 4 `AndroidDownloadLifecycleTest` + 2 `DownloadSubtitlesTest` legati a
+  persistenza download/URI locali su host Windows/Robolectric), **0 nuove regressioni**.
+- Verifica playback release: fixture MP4 30 s, ExoPlayer READY, 2 tracce audio + 2 sottotitoli, prima traccia
+  riprodotta; `VodCache` lazy e focus audio non hanno introdotto crash.
+- Task rimandati con criteri di accettazione tracciati nel report: PERF-01, 03, 05, 10, 13, 14, 15, 17, 18.

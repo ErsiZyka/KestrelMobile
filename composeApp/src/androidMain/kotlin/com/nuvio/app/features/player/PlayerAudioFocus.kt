@@ -66,4 +66,13 @@ internal class PlayerAudioFocus(
         resumeOnGain = false
         AudioManagerCompat.abandonAudioFocusRequest(audioManager, request)
     }
+
+    /**
+     * Drops any pending auto-resume after a transient focus loss. Call when playback is paused by
+     * the user, stopped by the lifecycle (background without PiP/background session), the source
+     * changes, or the player is disposed, so a later focus gain cannot restart playback unexpectedly.
+     */
+    fun invalidatePendingResume() {
+        resumeOnGain = false
+    }
 }

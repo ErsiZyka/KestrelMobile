@@ -18,6 +18,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.net.URI
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /**
@@ -34,6 +35,10 @@ object SubtitleFileCache {
     private const val MAX_CACHE_BYTES = 64L * 1024L * 1024L
     private const val MAX_SUBTITLE_BYTES = 16L * 1024L * 1024L
     private const val MAX_PARALLEL_DOWNLOADS = 4
+
+    private data class CachedSubtitle(val uri: Uri, val fileName: String)
+
+    private val cacheWriteLock = Any()
 
     private var appContext: Context? = null
     private val okHttpClient: OkHttpClient by lazy {
@@ -65,7 +70,7 @@ object SubtitleFileCache {
         if (subtitles.isEmpty()) return null
         val context = appContext ?: return null
 
-        val cached =
+        val results =
             coroutineScope {
                 val permits = Semaphore(MAX_PARALLEL_DOWNLOADS)
                 subtitles
@@ -73,9 +78,9 @@ object SubtitleFileCache {
                         async(Dispatchers.IO) {
                             permits.withPermit {
                                 try {
-                                    val localUri = downloadToCache(context, input)
-                                    if (localUri != null) {
-                                        input.copy(url = localUri.toString())
+                                    val cached = downloadToCache(context, input)
+                                    if (cached != null) {
+                                        input.copy(url = cached.uri.toString()) to cached.fileName
                                     } else {
                                         Log.w(TAG, "Failed to download subtitle: ${input.name}")
                                         null
@@ -88,9 +93,11 @@ object SubtitleFileCache {
                         }
                     }.awaitAll()
             }
-
-        withContext(Dispatchers.IO) { pruneCache() }
-        return cached.filterNotNull().ifEmpty { null }
+        val resolved = results.filterNotNull()
+        withContext(Dispatchers.IO) {
+            pruneCache(protectedNames = resolved.mapTo(mutableSetOf()) { it.second })
+        }
+        return resolved.map { it.first }.ifEmpty { null }
     }
 
     /**
@@ -99,27 +106,27 @@ object SubtitleFileCache {
     private suspend fun downloadToCache(
         context: Context,
         input: SubtitleInput,
-    ): Uri? =
+    ): CachedSubtitle? =
         withContext(Dispatchers.IO) {
             val dir = cacheDir ?: return@withContext null
             val extension = guessExtension(input.url)
-            val filename = sanitizeFilename("${input.lang}_${input.name}.$extension")
+            // Include a stable source digest so two tracks with the same language/name stay distinct.
+            val filename = sanitizeFilename("${input.lang}_${input.name}_${shortHash(input.url)}.$extension")
             val file = File(dir, filename)
             val sourceFile = File(dir, "$filename.src")
 
             if (
-                !input.url.startsWith("file:") &&
                 file.isFile && file.length() > 0L &&
                 sourceFile.isFile && sourceFile.readText() == input.url
             ) {
-                return@withContext FileProvider.getUriForFile(
-                    context,
-                    "${context.packageName}.fileprovider",
-                    file,
+                file.setLastModified(System.currentTimeMillis())
+                return@withContext CachedSubtitle(
+                    uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file),
+                    fileName = filename,
                 )
             }
 
-            val partial = File(dir, "$filename.part")
+            val partial = File.createTempFile("$filename-", ".part", dir)
             try {
                 if (input.url.startsWith("file:")) {
                     File(URI(input.url)).copyTo(partial, overwrite = true)
@@ -159,26 +166,42 @@ object SubtitleFileCache {
                     }
                 }
                 if (!partial.isFile || partial.length() <= 0L) return@withContext null
-                if (file.exists()) file.delete()
-                if (!partial.renameTo(file)) {
-                    partial.copyTo(file, overwrite = true)
-                    partial.delete()
+                val committed = synchronized(cacheWriteLock) {
+                    if (!replaceFile(partial, file)) return@synchronized false
+                    runCatching { sourceFile.writeText(input.url) }
+                    file.setLastModified(System.currentTimeMillis())
+                    true
                 }
-                runCatching { sourceFile.writeText(input.url) }
-                file.setLastModified(System.currentTimeMillis())
-                FileProvider.getUriForFile(
-                    context,
-                    "${context.packageName}.fileprovider",
-                    file,
+                if (!committed) return@withContext null
+                CachedSubtitle(
+                    uri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        file,
+                    ),
+                    fileName = filename,
                 )
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to download subtitle file: ${input.url.redactedForLogs()}", e)
-                file.delete()
                 null
             } finally {
                 partial.delete()
             }
         }
+
+    private fun replaceFile(source: File, target: File): Boolean {
+        if (source.renameTo(target)) return true
+        if (!target.exists()) return false
+        val backup = File(target.parentFile, "${target.name}.bak")
+        backup.delete()
+        if (!target.renameTo(backup)) return false
+        if (source.renameTo(target)) {
+            backup.delete()
+            return true
+        }
+        backup.renameTo(target)
+        return false
+    }
 
     /**
      * Removes all cached subtitle files.
@@ -191,19 +214,22 @@ object SubtitleFileCache {
         }
     }
 
-    private fun pruneCache() {
+    private fun pruneCache(protectedNames: Set<String>) {
         val dir = cacheDir ?: return
         val files =
             dir
                 .listFiles()
-                ?.filter { it.isFile && !it.name.endsWith(".src") && !it.name.endsWith(".part") }
+                ?.filter {
+                    it.isFile && !it.name.endsWith(".src") && !it.name.endsWith(".part") && !it.name.endsWith(".bak")
+                }
                 ?.sortedByDescending { it.lastModified() }
                 ?: return
         var keptFiles = 0
         var keptBytes = 0L
         files.forEach { file ->
             val size = file.length()
-            if (keptFiles >= MAX_CACHE_FILES || keptBytes + size > MAX_CACHE_BYTES) {
+            val overBudget = keptFiles >= MAX_CACHE_FILES || keptBytes + size > MAX_CACHE_BYTES
+            if (overBudget && file.name !in protectedNames) {
                 file.delete()
                 File(dir, "${file.name}.src").delete()
             } else {
@@ -211,6 +237,11 @@ object SubtitleFileCache {
                 keptBytes += size
             }
         }
+    }
+
+    private fun shortHash(value: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(value.toByteArray())
+        return digest.take(6).joinToString("") { "%02x".format(it) }
     }
 
     private fun guessExtension(url: String): String {
