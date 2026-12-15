@@ -310,10 +310,11 @@ internal class AndroidPlayerNowPlayingController(
                 if (released || generation != artworkGeneration.get() || metadata?.artworkUrl != urlString) {
                     return@post
                 }
+                // All four MediaMetadata slots accept the same bitmap; copies only doubled memory.
                 artworkArt = bitmap
-                artworkAlbumArt = bitmap?.let(::copyArtwork)
-                artworkDisplayIcon = bitmap?.let(::copyArtwork)
-                artworkNotificationIcon = bitmap?.let(::copyArtwork)
+                artworkAlbumArt = bitmap
+                artworkDisplayIcon = bitmap
+                artworkNotificationIcon = bitmap
                 publishMetadata()
                 publishNotification()
             }

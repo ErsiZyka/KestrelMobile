@@ -22,6 +22,7 @@ internal object NuvioExoPlayerPerformanceHelper {
     private const val LOCAL_FILE_TARGET_BUFFER_MB = 48
     private const val BACK_BUFFER_TARGET_SHARE_NUM = 1L
     private const val BACK_BUFFER_TARGET_SHARE_DEN = 2L
+    private const val DEFAULT_TARGET_BUFFER_BYTES = 64 * 1024 * 1024
 
     @Volatile
     var enabled: Boolean = false
@@ -94,14 +95,18 @@ internal object NuvioExoPlayerPerformanceHelper {
             return buildCustomLoadControl(context, bufferSettings)
         }
         if (!enabled) {
+            // Keep the app defaults instead of Media3's 50 s/50 s window and cap the byte budget:
+            // long time buffers on high-bitrate streams can otherwise grow to 100+ MB.
             return DefaultLoadControl.Builder()
+                .setTargetBufferBytes(DEFAULT_TARGET_BUFFER_BYTES)
                 .setBackBuffer(PlaybackBufferSettings.DEFAULT_BACK_BUFFER_MS, true)
                 .setBufferDurationsMs(
-                    DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
-                    50_000,
-                    DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
-                    DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
+                    MIN_BUFFER_MS,
+                    MAX_BUFFER_MS,
+                    BUFFER_FOR_PLAYBACK_MS,
+                    PlaybackBufferSettings.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
                 )
+                .setPrioritizeTimeOverSizeThresholds(false)
                 .build()
         }
 

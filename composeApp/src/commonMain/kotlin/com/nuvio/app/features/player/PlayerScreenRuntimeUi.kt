@@ -55,7 +55,8 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
 ) {
     val runtime = this
     val isInPip = rememberIsInPictureInPicture()
-    val displayedPositionMs = scrubbingPositionMs ?: playbackSnapshot.positionMs
+    // Deferred so reading the 250 ms engine snapshot only invalidates the leaf that needs it.
+    val displayedPositionMs: () -> Long = { scrubbingPositionMs ?: playbackSnapshot.positionMs }
     val isEpisode = activeSeasonNumber != null && activeEpisodeNumber != null
     val currentGestureFeedback = liveGestureFeedback ?: gestureFeedback
     val isP2pPlaybackActive = activeTorrentInfoHash != null
@@ -107,8 +108,12 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
             nuvio.composeapp.generated.resources.Res.string.player_torrent_starting_engine,
         )
     }
-    val bufferedAheadMs = (playbackSnapshot.bufferedPositionMs - playbackSnapshot.positionMs)
-        .coerceAtLeast(0L)
+    // Only P2P playback needs buffered-ahead data in this scope; avoid subscribing to the
+    // 250 ms snapshot for ordinary playback.
+    val p2pSnapshot = if (isP2pPlaybackActive) playbackSnapshot else null
+    val bufferedAheadMs = p2pSnapshot
+        ?.let { (it.bufferedPositionMs - it.positionMs).coerceAtLeast(0L) }
+        ?: 0L
     val p2pInitialLoadingProgress = when {
         !isP2pPlaybackActive || initialLoadCompleted || p2pStats == null -> null
         else -> p2pInitialLoadingProgress(
@@ -119,13 +124,13 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
     }
     val showP2pRebufferStats = isP2pPlaybackActive &&
         initialLoadCompleted &&
-        playbackSnapshot.isLoading &&
+        p2pSnapshot?.isLoading == true &&
         p2pStats != null &&
         !p2pSettingsUiState.hideTorrentStats
     val p2pRebufferMessage = when {
         !showP2pRebufferStats -> null
         else -> {
-            val bufferedSeconds = ((playbackSnapshot.bufferedPositionMs - playbackSnapshot.positionMs) / 1000L)
+            val bufferedSeconds = ((p2pSnapshot!!.bufferedPositionMs - p2pSnapshot.positionMs) / 1000L)
                 .coerceAtLeast(0L)
             "${bufferedSeconds}s buffered · ${p2pPeerInfo.orEmpty()} · ${p2pDownloadSpeed.orEmpty()}"
         }
@@ -133,7 +138,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
     val p2pRebufferProgress = when {
         !showP2pRebufferStats -> null
         else -> {
-            val bufferedSeconds = ((playbackSnapshot.bufferedPositionMs - playbackSnapshot.positionMs) / 1000f)
+            val bufferedSeconds = ((p2pSnapshot!!.bufferedPositionMs - p2pSnapshot.positionMs) / 1000f)
                 .coerceAtLeast(0f)
             (bufferedSeconds / 10f).coerceIn(0f, 1f)
         }
@@ -369,7 +374,7 @@ private fun PlayerScreenRuntime.currentInitialPositionRequestKey(): String? {
 
 @Composable
 private fun PlayerScreenRuntime.RenderPlayerControls(
-    displayedPositionMs: Long,
+    displayedPositionMs: () -> Long,
     isEpisode: Boolean,
     folded: Boolean,
     modifier: Modifier,
@@ -398,7 +403,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
             episodeNumber = activeEpisodeNumber,
             episodeTitle = activeEpisodeTitle,
             playbackSnapshot = playbackSnapshot,
-            displayedPositionMs = displayedPositionMs,
+            displayedPositionMs = displayedPositionMs(),
             metrics = metrics,
             resizeMode = resizeMode,
             isLocked = playerControlsLocked,
@@ -547,7 +552,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
 @Composable
 private fun BoxScope.RenderPlaybackOverlays(
     runtime: PlayerScreenRuntime,
-    displayedPositionMs: Long,
+    displayedPositionMs: () -> Long,
     currentGestureFeedback: GestureFeedbackState?,
     p2pInitialLoadingMessage: String?,
     p2pInitialLoadingProgress: Float?,
@@ -563,7 +568,7 @@ private fun BoxScope.RenderPlaybackOverlays(
             lockedOverlayVisible = lockedOverlayVisible && !folded,
             showRemainingTime = showRemainingTime,
             playbackSnapshot = playbackSnapshot,
-        displayedPositionMs = displayedPositionMs,
+        displayedPositionMs = displayedPositionMs(),
         metrics = metrics,
         horizontalSafePadding = horizontalSafePadding,
         onUnlock = { unlockPlayerControls() },
@@ -638,11 +643,11 @@ private fun BoxScope.RenderPlaybackOverlays(
 }
 
 @Composable
-private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
+private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: () -> Long) {
     PlayerChaptersPanel(
         visible = showChaptersPanel && chapters.isNotEmpty(),
         chapters = chapters,
-        positionMs = displayedPositionMs,
+        positionMs = displayedPositionMs(),
         durationMs = playbackSnapshot.durationMs,
         onChapterSelected = { selectChapter(it) },
         onDismiss = {
@@ -844,7 +849,7 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
         showSubmitIntroModal = showSubmitIntroModal,
         activeVideoId = activeVideoId,
         metaUiState = metaUiState,
-        displayedPositionMs = displayedPositionMs,
+        displayedPositionMs = displayedPositionMs(),
         submitIntroSegmentType = submitIntroSegmentType,
         onSubmitIntroSegmentTypeChanged = { submitIntroSegmentType = it },
         submitIntroStartTimeStr = submitIntroStartTimeStr,

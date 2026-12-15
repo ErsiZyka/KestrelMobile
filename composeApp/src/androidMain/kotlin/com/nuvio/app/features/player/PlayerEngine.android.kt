@@ -1389,7 +1389,10 @@ private fun ExoPlayerSurface(
 
     LaunchedEffect(exoPlayer) {
         while (isActive) {
-            dispatchExoPlayerSnapshot()
+            // Listeners already dispatch on state changes; only tick while time advances.
+            if (exoPlayer.isPlaying || exoPlayer.playbackState == Player.STATE_BUFFERING) {
+                dispatchExoPlayerSnapshot()
+            }
             delay(250L)
         }
     }
@@ -1595,7 +1598,8 @@ private fun LibmpvPlayerSurface(
                 if (property == "sub-text" || property == "sid") view.updateStyledSubtitle()
             }
             override fun eventProperty(property: String, value: Double) {
-                if (property == "duration" || property == "time-pos" || property == "speed") {
+                // time-pos fires several times per second: the 250 ms ticker already samples it.
+                if (property == "duration" || property == "speed") {
                     dispatchSnapshot()
                 }
             }
@@ -1808,10 +1812,12 @@ private fun LibmpvPlayerSurface(
     LaunchedEffect(playerViewRef) {
         val view = playerViewRef ?: return@LaunchedEffect
         while (isActive) {
-            val snapshot = view.snapshot()
-            latestOnSnapshot.value(snapshot)
-            nowPlayingController?.syncPlayback(snapshot)
-            view.keepScreenOn = snapshot.isPlaying || snapshot.isLoading
+            if (!mpvPaused.get()) {
+                val snapshot = view.snapshot()
+                latestOnSnapshot.value(snapshot)
+                nowPlayingController?.syncPlayback(snapshot)
+                view.keepScreenOn = snapshot.isPlaying || snapshot.isLoading
+            }
             delay(250L)
         }
     }
@@ -2062,10 +2068,10 @@ private class NuvioLibmpvView(
         mpv.setOptionString("tls-verify", "yes")
         mpv.setOptionString("tls-ca-file", "${context.filesDir.path}/cacert.pem")
         mpv.setOptionString("demuxer-max-bytes", "${libmpvCacheBytes()}").logIfMpvError("demuxer-max-bytes")
-        mpv.setOptionString("demuxer-max-back-bytes", "${libmpvCacheBytes()}").logIfMpvError("demuxer-max-back-bytes")
+        mpv.setOptionString("demuxer-max-back-bytes", "${libmpvBackCacheBytes()}").logIfMpvError("demuxer-max-back-bytes")
         // Room above 100% for the player's amplification (+10 dB is about 316%).
         mpv.setOptionString("volume-max", "$LIBMPV_MAX_VOLUME_PERCENT").logIfMpvError("volume-max")
-        mpv.setOptionString("vd-lavc-film-grain", "cpu")
+        mpv.setOptionString("vd-lavc-film-grain", "auto")
         mpv.setOptionString("sub-ass-override", "no")
         mpv.setPropertyBoolean("keep-open", true)
         mpv.setPropertyBoolean("input-default-bindings", true)
@@ -2810,7 +2816,11 @@ internal fun extractMpvUserAgentAndHeaders(
 private const val LIBMPV_MAX_VOLUME_PERCENT = 400
 
 private fun libmpvCacheBytes(): Int =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) 64 * 1024 * 1024 else 32 * 1024 * 1024
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) 48 * 1024 * 1024 else 32 * 1024 * 1024
+
+// Keep the backward cache small: forward cache is what avoids stalls, back-cache is for seeking.
+private fun libmpvBackCacheBytes(): Int =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) 16 * 1024 * 1024 else 8 * 1024 * 1024
 
 private fun Int.logIfMpvError(option: String) {
     if (this < 0) Log.w(TAG, "libmpv option failed: $option status=$this")
